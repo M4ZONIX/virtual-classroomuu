@@ -22,5 +22,14 @@ export function sendMethodNotAllowed(res: ApiResponse, allowed: string[]): void 
 
 export function sendApiError(res: ApiResponse, error: unknown): void {
   console.error('Vercel API request failed:', error);
+  if (
+    error instanceof Error &&
+    error.message === 'اتصال Redis تنظیم نشده است. متغیرهای Upstash را در Vercel تعریف کنید.'
+  ) {
+    res.status(503).json({
+      error: 'Upstash Redis به پروژه وصل نیست. راهنمای اتصال را در GitHub → فایل VERCEL_SETUP.md ببینید.',
+    });
+    return;
+  }
   res.status(500).json({ error: 'خطای داخلی سرور؛ لطفاً دوباره تلاش کنید.' });
 }

@@ -72,12 +72,24 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
   }, []);
 
   const createRoom = async (title: string) => {
-    const res = await fetch(apiUrl('/api/rooms'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title }),
-    });
-    if (!res.ok) throw new Error('Room creation request failed');
+    let res: Response;
+    try {
+      res = await fetch(apiUrl('/api/rooms'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title }),
+      });
+    } catch {
+      throw new Error('ارتباط با سرور برقرار نشد. اینترنت را بررسی و دوباره تلاش کن.');
+    }
+    if (!res.ok) {
+      const result = (await res.json().catch(() => null)) as { error?: unknown } | null;
+      throw new Error(
+        typeof result?.error === 'string'
+          ? result.error
+          : 'ساخت کلاس انجام نشد. تنظیمات سرور را بررسی و دوباره تلاش کن.',
+      );
+    }
     const data = (await res.json()) as { roomId?: unknown; title?: unknown };
     if (typeof data.roomId !== 'string' || !data.roomId.trim()) {
       throw new Error('Room creation response did not include a room id');
@@ -97,8 +109,8 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
     try {
       const room = await createRoom(title);
       onEnterLobby(room.roomId, { asHost: true, title: room.title });
-    } catch {
-      setCreationError('ساخت کلاس انجام نشد. اتصال اینترنت و تنظیمات سرور را بررسی و دوباره تلاش کنید.');
+    } catch (error) {
+      setCreationError(error instanceof Error ? error.message : 'ساخت کلاس انجام نشد. دوباره تلاش کن.');
     } finally {
       setCreatingRoom(false);
     }
@@ -115,8 +127,8 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
       setCreatedLinkModal(room.roomId);
       setCopiedLink(false);
       setCopyError(null);
-    } catch {
-      setCreationError('ساخت لینک کلاس انجام نشد. اتصال اینترنت و تنظیمات سرور را بررسی و دوباره تلاش کنید.');
+    } catch (error) {
+      setCreationError(error instanceof Error ? error.message : 'ساخت لینک کلاس انجام نشد. دوباره تلاش کن.');
     } finally {
       setCreatingRoom(false);
     }
