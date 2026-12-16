@@ -2,19 +2,29 @@ import type { RoomSnapshot } from '../shared/types.ts';
 
 type RedisResult<T> = { result?: T; error?: string };
 
-async function command<T>(...args: Array<string | number>): Promise<T> {
-  const redisUrl = (
-    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+export function getRedisConfig(): { url: string; token: string } | null {
+  const url = (
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL
   )?.replace(/\/+$/, '');
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!redisUrl || !redisToken) {
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN;
+
+  if (!url || !token) return null;
+  return { url, token };
+}
+
+async function command<T>(...args: Array<string | number>): Promise<T> {
+  const redis = getRedisConfig();
+  if (!redis) {
     throw new Error('اتصال Redis تنظیم نشده است. متغیرهای Upstash را در Vercel تعریف کنید.');
   }
 
-  const response = await fetch(`${redisUrl}/pipeline`, {
+  const response = await fetch(`${redis.url}/pipeline`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${redisToken}`,
+      Authorization: `Bearer ${redis.token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify([args]),

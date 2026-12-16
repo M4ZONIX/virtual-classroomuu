@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { getRoom, getRoomCursor } from './redis.ts';
+import { getRedisConfig, getRoom, getRoomCursor } from './redis.ts';
 import { pollRoomEvents, processRoomMessage } from './roomServer.ts';
 
 const originalFetch = globalThis.fetch;
@@ -123,6 +123,10 @@ test('Redis client accepts the KV REST variables created by the Vercel integrati
   process.env.KV_REST_API_URL = 'https://redis.test';
   process.env.KV_REST_API_TOKEN = 'test-token';
 
+  assert.deepEqual(getRedisConfig(), {
+    url: 'https://redis.test',
+    token: 'test-token',
+  });
   assert.equal(await getRoomCursor('kv-alias-room'), 0);
 });
 
