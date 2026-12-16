@@ -1863,3 +1863,326 @@ input:focus-visible {
     transform: scale(0.98);
   }
 }
+
+@keyframes homeGlowDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(-12px, 10px, 0) scale(1.08);
+    opacity: 0.9;
+  }
+}
+
+.landing-copy::before {
+  position: absolute;
+  z-index: 0;
+  top: 4%;
+  left: 3%;
+  width: clamp(110px, 16vw, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(102, 132, 238, 0.14), rgba(91, 192, 172, 0.055) 48%, transparent 72%);
+  filter: blur(7px);
+  animation: homeGlowDrift 9s ease-in-out infinite;
+}
+
+.landing-copy > * {
+  position: relative;
+  z-index: 1;
+}
+
+.landing-showcase-panel {
+  min-width: 0;
+}
+
+.classroom-room-shell [data-presenting="true"] video {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  object-position: center;
+}
+
+.presentation-layout > div:first-child {
+  width: 100%;
+  min-width: 0;
+}
+
+.classroom-room-shell .presentation-layout > aside {
+  position: absolute;
+  z-index: 40;
+  inset: 10px 10px 10px auto;
+  width: min(360px, calc(100% - 20px));
+  height: auto;
+  max-height: calc(100% - 20px);
+  border-radius: 22px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
+}
+
+.presentation-filmstrip {
+  position: absolute;
+  z-index: 25;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 7px;
+  overflow-x: auto;
+  border: 1px solid rgba(218, 228, 249, 0.16);
+  border-radius: 17px;
+  background: rgba(13, 20, 34, 0.72);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px);
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.presentation-filmstrip::-webkit-scrollbar {
+  display: none;
+}
+
+.presentation-filmstrip-tile {
+  width: 132px;
+  height: 76px;
+  flex: 0 0 auto;
+}
+
+.classroom-room-shell .presentation-filmstrip [data-testid^="participant-tile-"] {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 11px;
+}
+
+@media (min-width: 641px) and (max-height: 850px) {
+  .landing-main {
+    padding-block: 16px;
+  }
+
+  .landing-main > div {
+    gap: 28px;
+  }
+
+  .landing-copy {
+    padding: 24px;
+  }
+
+  .landing-copy h1 {
+    margin-bottom: 12px;
+    font-size: clamp(2.15rem, 4vw, 3.2rem);
+  }
+
+  .landing-copy > p {
+    margin-bottom: 16px;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .landing-copy > div:has(> #class-title-input) {
+    margin-bottom: 10px;
+  }
+
+  .landing-proof {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+
+  .classroom-preview {
+    min-height: min(390px, 48vh);
+  }
+
+  .landing-showcase-panel > .landing-showcase + div {
+    margin-top: 12px;
+  }
+
+  .landing-showcase-panel > .landing-showcase + div p {
+    line-height: 1.6;
+  }
+
+  .landing-showcase-panel > .landing-showcase + div + div {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-shell {
+    min-height: 100svh;
+  }
+
+  .landing-header {
+    min-height: 58px;
+    padding-block: 6px;
+  }
+
+  .landing-main {
+    min-height: 0;
+    padding-block: 10px max(14px, env(safe-area-inset-bottom));
+  }
+
+  .landing-main > div {
+    gap: 0;
+  }
+
+  .landing-copy {
+    padding: 18px 16px 14px;
+    border-radius: 22px;
+    box-shadow: 0 16px 40px rgba(37, 54, 91, 0.1), inset 0 1px 0 #fff;
+  }
+
+  .landing-copy::after {
+    top: 16px;
+    left: 16px;
+  }
+
+  .landing-copy .landing-eyebrow {
+    margin-bottom: 11px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .landing-copy h1 {
+    max-width: none;
+    margin-bottom: 9px;
+    font-size: clamp(1.8rem, 8.5vw, 2.45rem);
+    line-height: 1.28;
+  }
+
+  .landing-copy > p {
+    display: -webkit-box;
+    margin-bottom: 13px;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.65;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .landing-copy > div:has(> #class-title-input) {
+    margin-bottom: 9px;
+  }
+
+  .landing-copy #class-title-input {
+    height: 46px;
+    font-size: 14px;
+  }
+
+  .landing-copy > div:has(> .relative > .landing-primary) {
+    gap: 8px;
+  }
+
+  .landing-copy .landing-primary {
+    min-height: 48px;
+    height: 48px;
+  }
+
+  .landing-copy form {
+    min-height: 48px;
+    padding: 2px;
+  }
+
+  .landing-copy form .landing-input {
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .landing-copy form button[type="submit"] {
+    min-height: 42px;
+  }
+
+  .landing-proof {
+    margin-top: 12px;
+    padding-top: 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .landing-proof > button {
+    min-height: 40px;
+    padding: 7px 10px;
+  }
+
+  .landing-showcase-panel {
+    display: none;
+  }
+
+  .landing-copy::before {
+    top: 7%;
+    left: -6%;
+    width: 46vw;
+    animation-duration: 7s;
+  }
+
+  .classroom-room-shell [data-presenting="true"] video {
+    object-fit: contain;
+  }
+
+  .classroom-room-shell .presentation-layout > aside {
+    inset: 8px 8px 8px auto;
+    width: min(340px, calc(100% - 16px));
+    max-height: calc(100% - 16px);
+    border-radius: 20px;
+  }
+
+  .presentation-filmstrip {
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+    padding: 5px;
+    border-radius: 14px;
+  }
+
+  .presentation-filmstrip-tile {
+    width: 92px;
+    height: 58px;
+  }
+
+  .classroom-room-shell .presentation-filmstrip [data-testid^="participant-tile-"] {
+    min-height: 0;
+    border-radius: 9px;
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-header {
+    min-height: 54px;
+  }
+
+  .landing-copy {
+    padding: 16px 14px 12px;
+  }
+
+  .landing-copy h1 {
+    font-size: 1.82rem;
+  }
+
+  .landing-copy > p {
+    font-size: 12px;
+  }
+
+  .landing-proof > span {
+    max-width: 100%;
+  }
+
+  .landing-proof > button {
+    min-height: 38px;
+  }
+
+  .presentation-filmstrip-tile {
+    width: 82px;
+    height: 54px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-copy::before {
+    animation: none;
+  }
+}

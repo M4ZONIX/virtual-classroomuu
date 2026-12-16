@@ -338,7 +338,7 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
             </div>
           </div>
 
-          <div className="lg:col-span-7 flex flex-col items-center">
+          <div className="landing-showcase-panel lg:col-span-7 flex flex-col items-center">
             <div className="landing-showcase w-full flex items-center justify-center gap-1 sm:gap-3">
               <button
                 type="button"

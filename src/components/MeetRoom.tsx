@@ -253,18 +253,29 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
   }, [captionsOn]);
 
   const effectiveMaxTiles = isMobile ? Math.min(maxTiles, 6) : maxTiles;
+  const presentationParticipant = room.participants.find((participant) => participant.isPresenting);
+  const usePresentationSpotlight =
+    Boolean(presentationParticipant) && layoutMode === 'auto' && !room.whiteboardActive;
 
   const stage = useMemo(
     () =>
       buildPaginatedStage({
         participants: room.participants,
         localId: localParticipantId,
-        pinnedId,
-        layoutMode,
+        pinnedId: usePresentationSpotlight ? null : pinnedId,
+        layoutMode: usePresentationSpotlight ? 'spotlight' : layoutMode,
         maxTiles: effectiveMaxTiles,
         page,
       }),
-    [room.participants, localParticipantId, pinnedId, layoutMode, effectiveMaxTiles, page],
+    [
+      room.participants,
+      localParticipantId,
+      pinnedId,
+      layoutMode,
+      usePresentationSpotlight,
+      effectiveMaxTiles,
+      page,
+    ],
   );
 
   const displayColumns = isMobile
@@ -391,7 +402,11 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
       </div>
 
       {/* Main Stage + Optional Floating Right/Left Sidebar */}
-      <main className="flex-1 min-h-0 flex items-stretch gap-3 sm:gap-4 p-2 sm:p-4 overflow-hidden relative">
+      <main
+        className={`flex-1 min-h-0 flex items-stretch gap-3 sm:gap-4 p-2 sm:p-4 overflow-hidden relative ${
+          usePresentationSpotlight ? 'presentation-layout' : ''
+        }`}
+      >
         {/* Video / Whiteboard Canvas Area */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col relative">
           {room.whiteboardActive ? (
@@ -534,6 +549,32 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
+            </div>
+          )}
+
+          {usePresentationSpotlight && presentationParticipant && (
+            <div className="presentation-filmstrip" role="group" aria-label="شرکت‌کنندگان کلاس">
+              {room.participants
+                .filter((participant) => participant.id !== presentationParticipant.id)
+                .slice(0, 5)
+                .map((participant) => (
+                  <div key={participant.id} className="presentation-filmstrip-tile">
+                    <ParticipantTile
+                      participant={participant}
+                      isLocal={participant.id === localParticipantId}
+                      isViewerHost={isHost}
+                      isPinned={pinnedId === participant.id}
+                      stream={getStreamForParticipant(participant)}
+                      visualEffects={visualEffects}
+                      compact
+                      onTogglePin={handleTogglePin}
+                      onHostMute={onMuteParticipant}
+                      onHostGrantMic={onGrantMic}
+                      onHostRevokeMic={onRevokeMic}
+                      onHostRemove={onRemoveParticipant}
+                    />
+                  </div>
+                ))}
             </div>
           )}
 

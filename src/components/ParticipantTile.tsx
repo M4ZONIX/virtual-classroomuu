@@ -99,6 +99,7 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
       exit={{ opacity: 0, scale: 0.92 }}
       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
       data-testid={`participant-tile-${participant.id}`}
+      data-presenting={participant.isPresenting ? 'true' : undefined}
       className={`group relative w-full h-full min-h-[104px] rounded-2xl overflow-hidden flex items-center justify-center select-none transition-shadow duration-200 ${stageBgClass} ${
         participant.isSpeaking && participant.micOn
           ? 'ring-2 ring-[#8ab4f8] shadow-[0_0_24px_rgba(138,180,248,0.22)]'
