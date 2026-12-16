@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import type { ParticipantRole, VisualEffectsConfig } from './shared/types.ts';
 import {
@@ -9,14 +9,36 @@ import {
 import { meetSounds } from './utils/meetSounds.ts';
 import { useClassroomSocket } from './hooks/useClassroomSocket.ts';
 import { MeetLanding } from './components/MeetLanding.tsx';
-import { PreJoinLobby } from './components/PreJoinLobby.tsx';
-import { MeetRoom } from './components/MeetRoom.tsx';
-import { PostCallScreen } from './components/PostCallScreen.tsx';
-import { SettingsModal } from './components/MeetModals.tsx';
-import { VisualEffectsModal } from './components/VisualEffectsModal.tsx';
 import { useEffectsStream } from './hooks/useEffectsStream.ts';
 
 type AppScreen = 'landing' | 'lobby' | 'room' | 'postcall';
+
+const PreJoinLobby = lazy(() =>
+  import('./components/PreJoinLobby.tsx').then((module) => ({ default: module.PreJoinLobby })),
+);
+const MeetRoom = lazy(() =>
+  import('./components/MeetRoom.tsx').then((module) => ({ default: module.MeetRoom })),
+);
+const PostCallScreen = lazy(() =>
+  import('./components/PostCallScreen.tsx').then((module) => ({ default: module.PostCallScreen })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/MeetModals.tsx').then((module) => ({ default: module.SettingsModal })),
+);
+const VisualEffectsModal = lazy(() =>
+  import('./components/VisualEffectsModal.tsx').then((module) => ({ default: module.VisualEffectsModal })),
+);
+
+function ScreenLoading() {
+  return (
+    <div className="min-h-[100dvh] grid place-items-center bg-[#f8faff] text-[#65738a]" role="status">
+      <span className="inline-flex items-center gap-3 rounded-full border border-[#e3e8f1] bg-white/90 px-5 py-3 shadow-sm">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#536df4]" />
+        کلاس در حال آماده‌شدن است…
+      </span>
+    </div>
+  );
+}
 
 function getInitialParticipantId(): string {
   try {
@@ -71,6 +93,7 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
+  const mediaRequestRef = useRef(0);
   const micOnRef = useRef(micOn);
   const camOnRef = useRef(camOn);
 
@@ -94,6 +117,7 @@ export default function App() {
 
   const acquireUserMedia = useCallback(
     async (wantMic: boolean, wantCam: boolean) => {
+      const requestId = ++mediaRequestRef.current;
       if (!wantMic && !wantCam) {
         stopMediaStream(localStreamRef.current);
         localStreamRef.current = null;
@@ -120,6 +144,10 @@ export default function App() {
               : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
             : false,
         });
+        if (requestId !== mediaRequestRef.current) {
+          stopMediaStream(stream);
+          return;
+        }
         localStreamRef.current = stream;
         setLocalStream(stream);
         setMediaError(null);
@@ -127,7 +155,9 @@ export default function App() {
         const list = await navigator.mediaDevices.enumerateDevices().catch(() => []);
         setDevices(list);
       } catch {
-        setMediaError('اجازه دسترسی به دوربین/میکروفون داده نشد؛ در حالت آواتار شرکت می‌کنید.');
+        if (requestId === mediaRequestRef.current) {
+          setMediaError('اجازه دسترسی به دوربین/میکروفون داده نشد؛ در حالت آواتار شرکت می‌کنید.');
+        }
       }
     },
     [selectedAudioInput, selectedVideoInput, stopMediaStream],
@@ -136,6 +166,7 @@ export default function App() {
   // Clean up streams on unmount
   useEffect(() => {
     return () => {
+      mediaRequestRef.current += 1;
       stopMediaStream(localStreamRef.current);
       stopMediaStream(screenStreamRef.current);
     };
@@ -194,7 +225,7 @@ export default function App() {
   }, [localStream, micOn]);
 
   // تصویر دوربین بعد از اعمال افکت‌های واقعی (محو/پس‌زمینه/فیلتر/انیمیشن)
-  const effectsStream = useEffectsStream(localStream, visualEffects, camOn);
+  const effectsStream = useEffectsStream(localStream, visualEffects, camOn, showToast);
 
   const socket = useClassroomSocket({
     localStream: screenStream ?? effectsStream,
@@ -454,6 +485,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <Suspense fallback={<ScreenLoading />}>
       {screen === 'landing' && (
         <MeetLanding
           initialRoomCode={roomId}
@@ -578,34 +610,43 @@ export default function App() {
           }}
         />
       )}
+      </Suspense>
 
-      <SettingsModal
-        open={settingsOpen}
-        devices={devices}
-        selectedAudioInput={selectedAudioInput}
-        selectedVideoInput={selectedVideoInput}
-        bgEffect={visualEffects.background}
-        onSelectAudioInput={(id) => {
-          setSelectedAudioInput(id);
-          if (micOn) void acquireUserMedia(true, camOn);
-        }}
-        onSelectVideoInput={(id) => {
-          setSelectedVideoInput(id);
-          if (camOn) void acquireUserMedia(micOn, true);
-        }}
-        onChangeBgEffect={(background) =>
-          setVisualEffects((prev) => ({ ...prev, background }))
-        }
-        onClose={() => setSettingsOpen(false)}
-      />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            open={settingsOpen}
+            devices={devices}
+            selectedAudioInput={selectedAudioInput}
+            selectedVideoInput={selectedVideoInput}
+            bgEffect={visualEffects.background}
+            onSelectAudioInput={(id) => {
+              setSelectedAudioInput(id);
+              if (micOn) void acquireUserMedia(true, camOn);
+            }}
+            onSelectVideoInput={(id) => {
+              setSelectedVideoInput(id);
+              if (camOn) void acquireUserMedia(micOn, true);
+            }}
+            onChangeBgEffect={(background) =>
+              setVisualEffects((prev) => ({ ...prev, background }))
+            }
+            onClose={() => setSettingsOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <VisualEffectsModal
-        open={effectsOpen}
-        effects={visualEffects}
-        userName={userName || 'شما'}
-        onChangeEffects={setVisualEffects}
-        onClose={() => setEffectsOpen(false)}
-      />
+      {effectsOpen && (
+        <Suspense fallback={null}>
+          <VisualEffectsModal
+            open={effectsOpen}
+            effects={visualEffects}
+            userName={userName || 'شما'}
+            onChangeEffects={setVisualEffects}
+            onClose={() => setEffectsOpen(false)}
+          />
+        </Suspense>
+      )}
     </MotionConfig>
   );
 }

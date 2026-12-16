@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { MeetBrandLogo } from './MeetIcons.tsx';
 import { formatMeetHeaderDate } from '../utils/persianTime.ts';
-import { generateMeetCode, sanitizeRoomCode } from '../shared/roomLogic.ts';
+import { sanitizeRoomCode } from '../shared/roomLogic.ts';
 
 interface MeetLandingProps {
   initialRoomCode?: string;
@@ -58,6 +58,9 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [createdLinkModal, setCreatedLinkModal] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const [creationError, setCreationError] = useState<string | null>(null);
+  const [creatingRoom, setCreatingRoom] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [codeError, setCodeError] = useState<string | null>(null);
 
@@ -68,45 +71,55 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
     return () => window.clearInterval(timer);
   }, []);
 
+  const createRoom = async (title: string) => {
+    const res = await fetch(apiUrl('/api/rooms'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    });
+    if (!res.ok) throw new Error('Room creation request failed');
+    const data = (await res.json()) as { roomId?: unknown; title?: unknown };
+    if (typeof data.roomId !== 'string' || !data.roomId.trim()) {
+      throw new Error('Room creation response did not include a room id');
+    }
+    return {
+      roomId: data.roomId,
+      title: typeof data.title === 'string' && data.title.trim() ? data.title : title,
+    };
+  };
+
   const handleStartInstantMeeting = async () => {
+    if (creatingRoom) return;
     setMenuOpen(false);
+    setCreationError(null);
+    setCreatingRoom(true);
     const title = titleInput.trim() || 'کلاس مجازی';
     try {
-      const res = await fetch(apiUrl('/api/rooms'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { roomId: string; title: string };
-        onEnterLobby(data.roomId, { asHost: true, title: data.title });
-        return;
-      }
+      const room = await createRoom(title);
+      onEnterLobby(room.roomId, { asHost: true, title: room.title });
     } catch {
-      // fallback to deterministic local room code generation
+      setCreationError('ساخت کلاس انجام نشد. اتصال اینترنت و تنظیمات سرور را بررسی و دوباره تلاش کنید.');
+    } finally {
+      setCreatingRoom(false);
     }
-    onEnterLobby(generateMeetCode(), { asHost: true, title });
   };
 
   const handleCreateLaterLink = async () => {
+    if (creatingRoom) return;
     setMenuOpen(false);
+    setCreationError(null);
+    setCreatingRoom(true);
     const title = titleInput.trim() || 'کلاس مجازی';
-    let roomId = generateMeetCode();
     try {
-      const res = await fetch(apiUrl('/api/rooms'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { roomId: string };
-        roomId = data.roomId;
-      }
+      const room = await createRoom(title);
+      setCreatedLinkModal(room.roomId);
+      setCopiedLink(false);
+      setCopyError(null);
     } catch {
-      // fallback
+      setCreationError('ساخت لینک کلاس انجام نشد. اتصال اینترنت و تنظیمات سرور را بررسی و دوباره تلاش کنید.');
+    } finally {
+      setCreatingRoom(false);
     }
-    setCreatedLinkModal(roomId);
-    setCopiedLink(false);
   };
 
   const handleJoinWithCode = (e: React.FormEvent) => {
@@ -126,10 +139,17 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
     ? `${window.location.origin}/?room=${createdLinkModal}`
     : '';
 
-  const copyShareUrl = () => {
+  const copyShareUrl = async () => {
     if (!shareUrl) return;
-    navigator.clipboard?.writeText(shareUrl).catch(() => {});
-    setCopiedLink(true);
+    setCopyError(null);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access unavailable');
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+    } catch {
+      setCopiedLink(false);
+      setCopyError('کپی خودکار در این مرورگر در دسترس نیست؛ لینک را انتخاب و دستی کپی کنید.');
+    }
   };
 
   return (
@@ -205,11 +225,12 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
               <div className="relative">
                 <button
                   type="button"
+                  disabled={creatingRoom}
                   onClick={() => setMenuOpen((prev) => !prev)}
-                  className="landing-primary h-12 px-5 rounded-xl text-white font-semibold text-[15px] inline-flex items-center gap-2.5 transition-all whitespace-nowrap shrink-0"
+                  className="landing-primary h-12 px-5 rounded-xl text-white font-semibold text-[15px] inline-flex items-center gap-2.5 transition-all whitespace-nowrap shrink-0 disabled:opacity-70"
                 >
                   <Video className="w-5 h-5" />
-                  <span>جلسه جدید</span>
+                  <span>{creatingRoom ? 'در حال ساخت…' : 'جلسه جدید'}</span>
                 </button>
 
                 <AnimatePresence>
@@ -225,6 +246,7 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
                       <button
                         type="button"
                         role="menuitem"
+                        disabled={creatingRoom}
                         onClick={handleCreateLaterLink}
                         className="w-full px-4 py-3 text-right text-sm text-[#202124] hover:bg-[#f1f3f4] flex items-center gap-3 transition-colors"
                       >
@@ -234,6 +256,7 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
                       <button
                         type="button"
                         role="menuitem"
+                        disabled={creatingRoom}
                         onClick={handleStartInstantMeeting}
                         className="w-full px-4 py-3 text-right text-sm text-[#202124] hover:bg-[#f1f3f4] flex items-center gap-3 transition-colors"
                       >
@@ -281,7 +304,10 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
             </div>
 
             {codeError && (
-              <p className="mt-2.5 text-sm text-[#d93025]">{codeError}</p>
+              <p role="alert" className="mt-2.5 text-sm text-[#d93025]">{codeError}</p>
+            )}
+            {creationError && (
+              <p role="alert" className="mt-2.5 text-sm text-[#d93025]">{creationError}</p>
             )}
 
             <div className="landing-proof w-full max-w-[540px] mt-7 pt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-[#65738a]">
@@ -291,8 +317,9 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
               </span>
               <button
                 type="button"
+                disabled={creatingRoom}
                 onClick={handleStartInstantMeeting}
-                className="text-[#536df4] hover:underline font-semibold"
+                className="text-[#536df4] hover:underline font-semibold disabled:opacity-60"
               >
                 شروع سریع به‌عنوان استاد
               </button>
@@ -472,6 +499,7 @@ export const MeetLanding: React.FC<MeetLandingProps> = ({
                   {copiedLink ? 'کپی شد' : 'کپی لینک'}
                 </button>
               </div>
+              {copyError && <p role="alert" className="mb-4 text-sm text-[#d93025]">{copyError}</p>}
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"

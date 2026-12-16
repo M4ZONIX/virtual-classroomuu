@@ -10,6 +10,7 @@ export function useEffectsStream(
   source: MediaStream | null,
   effects: VisualEffectsConfig,
   enabled: boolean,
+  onError?: (message: string) => void,
 ): MediaStream | null {
   const effectsRef = useRef(effects);
   effectsRef.current = effects;
@@ -24,14 +25,14 @@ export function useEffectsStream(
       setProcessed(null);
       return;
     }
-    const pipeline = createEffectsPipeline(source, () => effectsRef.current);
+    const pipeline = createEffectsPipeline(source, () => effectsRef.current, onError);
     if (!pipeline) {
       setProcessed(null);
       return;
     }
     setProcessed({ source, stream: pipeline.stream });
     return () => pipeline.destroy();
-  }, [active, source]);
+  }, [active, source, onError]);
 
   if (active && processed && processed.source === source) return processed.stream;
   return source;

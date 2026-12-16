@@ -162,6 +162,7 @@ export interface EffectsPipeline {
 export function createEffectsPipeline(
   source: MediaStream,
   getEffects: () => VisualEffectsConfig,
+  onError?: (message: string) => void,
 ): EffectsPipeline | null {
   const videoTrack = source.getVideoTracks()[0];
   if (!videoTrack || typeof document === 'undefined') return null;
@@ -315,6 +316,11 @@ export function createEffectsPipeline(
   };
 
   const wantsSeg = () => needsSegmentation(getEffects().background) && !segFailed;
+  const failSegmentation = () => {
+    if (segFailed) return;
+    segFailed = true;
+    onError?.('بارگذاری افکت پس‌زمینه انجام نشد؛ تصویر دوربین بدون افکت ادامه دارد.');
+  };
 
   const tick = () => {
     if (destroyed) return;
@@ -322,10 +328,13 @@ export function createEffectsPipeline(
     if (wantsSeg() && segmenter && segReady) {
       if (!busy) {
         busy = true;
-        segmenter.send({ image: video }).catch(() => { segFailed = true; }).finally(() => { busy = false; });
+        segmenter
+          .send({ image: video })
+          .catch(failSegmentation)
+          .finally(() => { busy = false; });
       }
       // مواقعی که نتیجه‌ی تازه نیامده، با آخرین ماسک رسم می‌شود تا تصویر نپرد
-      if (lastMask) compose(lastMask);
+      compose(lastMask);
     } else {
       compose(null);
     }
@@ -346,7 +355,7 @@ export function createEffectsPipeline(
         if (destroyed) { s.close().catch(() => {}); return; }
         segmenter = s; segReady = true;
       })
-      .catch(() => { segFailed = true; });
+      .catch(failSegmentation);
   };
 
   video.play().catch(() => {});
