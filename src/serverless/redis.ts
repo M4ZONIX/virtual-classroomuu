@@ -3,8 +3,10 @@ import type { RoomSnapshot } from '../shared/types.ts';
 type RedisResult<T> = { result?: T; error?: string };
 
 async function command<T>(...args: Array<string | number>): Promise<T> {
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/+$/, '');
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const redisUrl = (
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+  )?.replace(/\/+$/, '');
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   if (!redisUrl || !redisToken) {
     throw new Error('اتصال Redis تنظیم نشده است. متغیرهای Upstash را در Vercel تعریف کنید.');
   }

@@ -6,6 +6,8 @@ import { pollRoomEvents, processRoomMessage } from './roomServer.ts';
 const originalFetch = globalThis.fetch;
 const originalUrl = process.env.UPSTASH_REDIS_REST_URL;
 const originalToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+const originalKvUrl = process.env.KV_REST_API_URL;
+const originalKvToken = process.env.KV_REST_API_TOKEN;
 const values = new Map<string, string>();
 const sortedSets = new Map<string, Map<string, number>>();
 const sets = new Map<string, Set<string>>();
@@ -108,6 +110,20 @@ afterEach(() => {
   else process.env.UPSTASH_REDIS_REST_URL = originalUrl;
   if (originalToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
   else process.env.UPSTASH_REDIS_REST_TOKEN = originalToken;
+  if (originalKvUrl === undefined) delete process.env.KV_REST_API_URL;
+  else process.env.KV_REST_API_URL = originalKvUrl;
+  if (originalKvToken === undefined) delete process.env.KV_REST_API_TOKEN;
+  else process.env.KV_REST_API_TOKEN = originalKvToken;
+});
+
+test('Redis client accepts the KV REST variables created by the Vercel integration', async () => {
+  installRedisMock();
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  process.env.KV_REST_API_URL = 'https://redis.test';
+  process.env.KV_REST_API_TOKEN = 'test-token';
+
+  assert.equal(await getRoomCursor('kv-alias-room'), 0);
 });
 
 test('serverless room events synchronize participants and enforce microphone grants', async () => {
