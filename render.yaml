@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: virtual-classroom
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # برای اتصال پایدار ویدیو؛ بعد از ساخت سرویس در داشبورد Render مقدار بدهید
+      - key: TURN_URLS
+        sync: false
+      - key: TURN_USERNAME
+        sync: false
+      - key: TURN_CREDENTIAL
+        sync: false
