@@ -1,0 +1,731 @@
+/* ==========================================================================
+   Virtual Classroom — Redesign
+   Aurora glass UI • smooth motion • Android / mobile-first hardening
+   (class names are unchanged, so it is a drop-in replacement)
+   ========================================================================== */
+
+:root {
+  --vc-ink: #101a33;
+  --vc-navy: #17243b;
+  --vc-muted: #66738d;
+  --vc-blue: #5b6cff;
+  --vc-violet: #8b5cf6;
+  --vc-cyan: #22d3ee;
+  --vc-teal: #14b8a6;
+  --vc-pink: #f472b6;
+  --vc-line: rgba(200, 211, 235, 0.7);
+
+  --vc-grad: linear-gradient(120deg, #5b6cff 0%, #8b5cf6 55%, #c264f5 100%);
+  --vc-grad-cool: linear-gradient(120deg, #22d3ee 0%, #5b6cff 100%);
+
+  --vc-shadow-sm: 0 6px 18px rgba(52, 66, 120, 0.1);
+  --vc-shadow: 0 30px 80px rgba(60, 70, 150, 0.16);
+  --vc-glow: 0 12px 34px rgba(110, 96, 255, 0.38);
+
+  --vc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --vc-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --vc-safe-top: env(safe-area-inset-top, 0px);
+  --vc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --vc-safe-left: env(safe-area-inset-left, 0px);
+  --vc-safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* ---------- Base / Android hardening ---------- */
+
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+  min-height: 100dvh; /* Chrome Android: address bar safe height */
+}
+
+body {
+  color: var(--vc-navy);
+  background: #f6f8ff;
+  overscroll-behavior-y: none; /* stop pull-to-refresh glitches in rooms */
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+[role="button"],
+a,
+label,
+select {
+  touch-action: manipulation; /* removes 300ms delay, no double-tap zoom */
+}
+
+button,
+[role="button"] {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+select {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+::selection {
+  background: rgba(91, 108, 255, 0.22);
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(91, 108, 255, 0.45);
+  outline-offset: 3px;
+}
+
+/* Slim, soft scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 130, 190, 0.35) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(120, 130, 190, 0.35);
+  border-radius: 99px;
+}
+
+/* ---------- Keyframes (transform / opacity only = GPU smooth) ---------- */
+
+@keyframes vc-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vc-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes vc-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes vc-sheen {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes vc-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(91, 108, 255, 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(91, 108, 255, 0);
+  }
+}
+
+/* ---------- Shells ---------- */
+
+.landing-shell,
+.classroom-lobby-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--vc-navy);
+  padding-left: var(--vc-safe-left);
+  padding-right: var(--vc-safe-right);
+}
+
+.landing-shell,
+.classroom-lobby-shell {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(167, 139, 250, 0.4), transparent 30rem),
+    radial-gradient(circle at 8% 90%, rgba(45, 212, 191, 0.34), transparent 28rem),
+    linear-gradient(150deg, #fbfcff 0%, #f3f5ff 55%, #effbf8 100%);
+}
+
+/* Animated aurora blobs */
+.landing-shell::before,
+.landing-shell::after,
+.classroom-lobby-shell::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(70px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.landing-shell::before {
+  width: 34rem;
+  height: 34rem;
+  top: -12rem;
+  right: -10rem;
+  background: radial-gradient(circle, rgba(91, 108, 255, 0.38), transparent 70%);
+  animation: vc-drift 16s ease-in-out infinite;
+}
+
+.landing-shell::after {
+  width: 30rem;
+  height: 30rem;
+  bottom: -12rem;
+  left: -9rem;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.3), transparent 70%);
+  animation: vc-drift 20s ease-in-out infinite reverse;
+}
+
+.classroom-lobby-shell::before {
+  width: 32rem;
+  height: 32rem;
+  top: -10rem;
+  left: 50%;
+  margin-left: -16rem;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.28), transparent 70%);
+  animation: vc-drift 18s ease-in-out infinite;
+}
+
+/* ---------- Headers ---------- */
+
+.landing-header,
+.lobby-header {
+  padding-top: var(--vc-safe-top);
+  border-color: rgba(214, 223, 242, 0.7);
+  background: rgba(252, 253, 255, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 30px rgba(60, 70, 150, 0.05);
+}
+
+/* ---------- Main glass cards ---------- */
+
+.landing-copy,
+.lobby-info-panel {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 255, 0.78)),
+    rgba(255, 255, 255, 0.7);
+  box-shadow: var(--vc-shadow), inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  animation: vc-rise 0.8s var(--vc-ease) both;
+}
+
+.lobby-info-panel {
+  animation-delay: 0.08s;
+}
+
+/* Gradient hairline border */
+.landing-copy::before,
+.lobby-info-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(140deg, rgba(91, 108, 255, 0.45), rgba(255, 255, 255, 0) 40%, rgba(20, 184, 166, 0.35));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.landing-copy {
+  border-radius: 32px;
+}
+
+.landing-eyebrow {
+  color: #4338ca;
+  border: 1px solid rgba(91, 108, 255, 0.2);
+  background: linear-gradient(100deg, rgba(91, 108, 255, 0.12), rgba(20, 184, 166, 0.12));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.landing-copy h1 {
+  color: var(--vc-ink);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.landing-copy h1 em,
+.landing-copy h1 span {
+  background: var(--vc-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.landing-copy > p {
+  color: var(--vc-muted);
+  text-wrap: pretty;
+  line-height: 1.75;
+}
+
+/* ---------- Inputs ---------- */
+
+.landing-input,
+.lobby-input,
+.lobby-info-panel input {
+  min-height: 48px;
+  border-color: var(--vc-line);
+  border-radius: 14px;
+  background: rgba(247, 249, 255, 0.9);
+  transition:
+    border-color 0.25s var(--vc-ease),
+    box-shadow 0.25s var(--vc-ease),
+    background 0.25s var(--vc-ease),
+    transform 0.25s var(--vc-ease);
+}
+
+.landing-input:hover,
+.lobby-input:hover,
+.lobby-info-panel input:hover {
+  border-color: rgba(91, 108, 255, 0.45);
+}
+
+.landing-input:focus,
+.lobby-input:focus,
+.lobby-info-panel input:focus {
+  border-color: var(--vc-blue);
+  background: #fff;
+  box-shadow: 0 0 0 5px rgba(91, 108, 255, 0.13), 0 8px 22px rgba(91, 108, 255, 0.1);
+  transform: translateY(-1px);
+}
+
+/* ---------- Primary buttons ---------- */
+
+.landing-primary,
+.lobby-primary {
+  position: relative;
+  overflow: hidden;
+  min-height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--vc-grad);
+  background-size: 140% 100%;
+  background-position: 0% 0%;
+  color: #fff;
+  box-shadow: var(--vc-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition:
+    transform 0.3s var(--vc-spring),
+    box-shadow 0.3s var(--vc-ease),
+    background-position 0.5s var(--vc-ease),
+    filter 0.3s var(--vc-ease);
+  will-change: transform;
+}
+
+.landing-primary::after,
+.lobby-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  left: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.landing-primary:hover,
+.lobby-primary:hover {
+  transform: translateY(-3px);
+  background-position: 100% 0%;
+  filter: saturate(1.1);
+  box-shadow: 0 18px 42px rgba(110, 96, 255, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.landing-primary:hover::after,
+.lobby-primary:hover::after {
+  animation: vc-sheen 0.9s var(--vc-ease);
+}
+
+.landing-primary:active,
+.lobby-primary:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 0.1s;
+}
+
+.landing-primary:disabled,
+.lobby-primary:disabled {
+  opacity: 0.55;
+  filter: grayscale(0.3);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* ---------- Join form ---------- */
+
+.landing-copy form {
+  border: 1px solid var(--vc-line);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: var(--vc-shadow-sm);
+  transition: box-shadow 0.3s var(--vc-ease), border-color 0.3s var(--vc-ease);
+}
+
+.landing-copy form:focus-within {
+  border-color: rgba(91, 108, 255, 0.55);
+  box-shadow: 0 0 0 5px rgba(91, 108, 255, 0.1), var(--vc-shadow-sm);
+}
+
+.landing-copy form button[type="submit"] {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: rgba(91, 108, 255, 0.1);
+  color: #4338ca;
+  transition: background 0.25s var(--vc-ease), color 0.25s var(--vc-ease), transform 0.25s var(--vc-spring);
+}
+
+.landing-copy form button[type="submit"]:hover:not(:disabled) {
+  color: #fff;
+  background: var(--vc-grad);
+  transform: scale(1.06);
+}
+
+/* ---------- Proof / trust row ---------- */
+
+.landing-proof {
+  border-top: 1px solid rgba(200, 211, 235, 0.55);
+}
+
+.landing-proof > span svg {
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  color: #0f9e8f;
+  background: linear-gradient(135deg, #d9f7f0, #e6f2ff);
+}
+
+.landing-proof > button {
+  min-height: 40px;
+  border-radius: 12px;
+  background: rgba(91, 108, 255, 0.08);
+  text-decoration: none;
+  transition: background 0.25s var(--vc-ease), color 0.25s var(--vc-ease), transform 0.25s var(--vc-spring);
+}
+
+.landing-proof > button:hover {
+  color: #3730a3;
+  background: rgba(91, 108, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+/* ---------- Preview window ---------- */
+
+.preview-window {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background:
+    radial-gradient(circle at 80% 0%, rgba(139, 92, 246, 0.35), transparent 22rem),
+    linear-gradient(150deg, #1f2a52, #121a33 65%, #14304d);
+  box-shadow:
+    0 44px 90px rgba(40, 45, 110, 0.38),
+    0 12px 30px rgba(40, 45, 110, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  animation: vc-rise 0.9s var(--vc-ease) 0.15s both;
+  transition: transform 0.6s var(--vc-ease), box-shadow 0.6s var(--vc-ease);
+}
+
+.preview-window:hover {
+  transform: translateY(-6px) rotate(-0.4deg);
+  box-shadow:
+    0 56px 110px rgba(40, 45, 110, 0.45),
+    0 14px 34px rgba(40, 45, 110, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.preview-float-card {
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 22px 52px rgba(50, 60, 130, 0.22);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  animation: vc-float 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.preview-float-card:nth-of-type(even) {
+  animation-duration: 7.5s;
+  animation-delay: -2s;
+}
+
+/* ---------- Role switch ---------- */
+
+.lobby-role-switch {
+  border: 1px solid rgba(220, 227, 242, 0.9);
+  background: rgba(240, 243, 252, 0.8);
+  box-shadow: inset 0 2px 6px rgba(60, 70, 130, 0.05);
+}
+
+.lobby-role-switch button {
+  min-height: 44px;
+  border-radius: 12px;
+  transition: background 0.3s var(--vc-ease), color 0.3s var(--vc-ease), box-shadow 0.3s var(--vc-ease), transform 0.3s var(--vc-spring);
+}
+
+.lobby-role-switch button.bg-white {
+  color: #4338ca;
+  box-shadow: 0 6px 16px rgba(60, 70, 150, 0.14);
+}
+
+.lobby-role-switch button:active {
+  transform: scale(0.96);
+}
+
+/* ---------- Classroom room (dark) ---------- */
+
+.classroom-room-shell {
+  position: relative;
+  color-scheme: dark;
+  height: 100vh;
+  height: 100dvh;
+  padding-left: var(--vc-safe-left);
+  padding-right: var(--vc-safe-right);
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(99, 102, 241, 0.32), transparent 46rem),
+    radial-gradient(ellipse at 0% 100%, rgba(20, 184, 166, 0.16), transparent 36rem),
+    radial-gradient(ellipse at 100% 80%, rgba(139, 92, 246, 0.14), transparent 32rem),
+    #0b1020;
+  overscroll-behavior: none;
+}
+
+.room-topbar,
+.room-footer {
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.room-topbar {
+  padding-top: var(--vc-safe-top);
+}
+
+.room-footer {
+  padding-bottom: calc(var(--vc-safe-bottom) + 4px);
+}
+
+.room-control-dock {
+  border: 1px solid rgba(210, 220, 250, 0.16);
+  background: rgba(28, 36, 62, 0.74);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    0 22px 56px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  animation: vc-rise 0.7s var(--vc-ease) 0.1s both;
+}
+
+.room-control-dock > button,
+.room-control-dock > div > button {
+  min-width: 48px;
+  min-height: 48px;
+  transition:
+    transform 0.3s var(--vc-spring),
+    background 0.25s var(--vc-ease),
+    box-shadow 0.3s var(--vc-ease);
+  will-change: transform;
+}
+
+.room-control-dock > button:hover,
+.room-control-dock > div > button:hover {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+.room-control-dock > button:active,
+.room-control-dock > div > button:active {
+  transform: scale(0.92);
+  transition-duration: 0.1s;
+}
+
+.classroom-room-shell [data-testid^="participant-tile-"] {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 30px rgba(0, 0, 0, 0.22);
+  transform: translateZ(0);
+  animation: vc-rise 0.6s var(--vc-ease) both;
+  transition:
+    border-color 0.3s var(--vc-ease),
+    box-shadow 0.3s var(--vc-ease),
+    transform 0.4s var(--vc-ease);
+}
+
+.classroom-room-shell [data-testid^="participant-tile-"]:hover {
+  border-color: rgba(139, 150, 255, 0.4);
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 20px 44px rgba(0, 0, 0, 0.34),
+    0 0 0 1px rgba(99, 102, 241, 0.2);
+}
+
+/* ---------- Fallback: browsers without backdrop-filter ---------- */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .landing-header,
+  .lobby-header {
+    background: rgba(252, 253, 255, 0.96);
+  }
+  .landing-copy,
+  .lobby-info-panel {
+    background: #fff;
+  }
+  .room-control-dock {
+    background: rgba(28, 36, 62, 0.96);
+  }
+  .preview-float-card {
+    background: #fff;
+  }
+}
+
+/* ---------- Phones (Android) ---------- */
+
+@media (max-width: 640px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  /* 16px stops Chrome/Android & iOS from zooming on focus */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  .landing-shell::before,
+  .landing-shell::after,
+  .classroom-lobby-shell::before {
+    filter: blur(50px); /* lighter for mid-range Android GPUs */
+  }
+
+  .landing-copy,
+  .lobby-info-panel {
+    border-radius: 24px;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .landing-primary,
+  .lobby-primary,
+  .landing-copy form {
+    border-radius: 16px;
+  }
+
+  .preview-window:hover {
+    transform: none;
+  }
+
+  .room-control-dock {
+    border-radius: 26px;
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .room-control-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .classroom-room-shell [data-testid^="participant-tile-"] {
+    border-radius: 16px;
+  }
+}
+
+/* Landscape phones: keep the room usable */
+@media (max-height: 480px) and (orientation: landscape) {
+  .room-control-dock > button,
+  .room-control-dock > div > button {
+    min-height: 42px;
+    min-width: 42px;
+  }
+}
+
+/* ---------- Touch devices: no sticky hover, instant tactile feedback ---------- */
+
+@media (hover: none) and (pointer: coarse) {
+  .landing-primary:hover,
+  .lobby-primary:hover,
+  .room-control-dock > button:hover,
+  .room-control-dock > div > button:hover,
+  .classroom-room-shell [data-testid^="participant-tile-"]:hover,
+  .landing-proof > button:hover {
+    transform: none;
+  }
+
+  .landing-primary::after,
+  .lobby-primary::after {
+    display: none;
+  }
+
+  button:active {
+    transform: scale(0.96);
+  }
+}
+
+/* ---------- Respect system motion preference ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
