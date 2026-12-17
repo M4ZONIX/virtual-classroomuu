@@ -167,56 +167,53 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
           exit={{ opacity: 0, y: 20 }}
           transition={{ type: 'spring', stiffness: 360, damping: 32 }}
           aria-label={titleByTab[activeTab]}
-          className="fixed inset-x-0 bottom-0 top-14 z-40 rounded-t-3xl sm:static sm:inset-auto sm:w-[360px] sm:h-full bg-white text-[#202124] sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden shrink-0"
         >
       {/* Sidebar Header */}
-      <div className="px-5 py-4 flex items-center justify-between border-b border-[#e8eaed] shrink-0">
-        <h2 className="text-lg font-medium text-[#202124]">{titleByTab[activeTab]}</h2>
+      <div>
+        <h2>{titleByTab[activeTab]}</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="بستن پنل کناری"
-          className="w-9 h-9 rounded-full hover:bg-[#f1f3f4] text-[#5f6368] flex items-center justify-center transition-colors"
         >
-          <X className="w-5 h-5" />
+          <X />
         </button>
       </div>
 
       {/* TAB 1: DETAILS */}
       {activeTab === 'details' && (
-        <div className="flex-1 overflow-y-auto meet-scroll p-5 space-y-5">
+        <div>
           <div>
-            <h3 className="text-sm font-medium text-[#202124] mb-1">عنوان جلسه</h3>
-            <p className="text-sm text-[#5f6368]">{room.title}</p>
+            <h3>عنوان جلسه</h3>
+            <p>{room.title}</p>
           </div>
 
-          <div className="pt-4 border-t border-[#e8eaed]">
-            <h3 className="text-sm font-medium text-[#202124] mb-2">اطلاعات پیوستن</h3>
-            <p dir="ltr" className="text-xs font-mono-code text-[#5f6368] bg-[#f1f3f4] p-3 rounded-lg break-all mb-3">
+          <div>
+            <h3>اطلاعات پیوستن</h3>
+            <p dir="ltr">
               {inviteUrl}
             </p>
             <button
               type="button"
               onClick={copyInvite}
-              className="inline-flex items-center gap-2 text-sm font-medium text-[#1a73e8] hover:bg-[#e8f0fe] px-3.5 py-2 rounded-lg transition-colors"
             >
-              {copiedInvite ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copiedInvite ? <Check /> : <Copy />}
               <span>{copiedInvite ? 'لینک دعوت کپی شد' : 'کپی اطلاعات پیوستن'}</span>
             </button>
           </div>
 
-          <div className="pt-4 border-t border-[#e8eaed] space-y-2 text-xs text-[#5f6368] leading-6">
-            <p className="font-medium text-[#202124] text-sm">وضعیت کلاس مجازی</p>
+          <div>
+            <p>وضعیت کلاس مجازی</p>
             <p>
               تعداد افراد حاضر:{' '}
-              <strong className="text-[#202124] tabular-nums">
+              <strong>
                 {toPersianDigits(room.participants.length)} نفر
               </strong>{' '}
               (ظرفیت تا ۱۰۰ شرکت‌کننده همزمان)
             </p>
             <p>
               میزبان فعلی:{' '}
-              <strong className="text-[#202124]">{room.settings.hostName || 'تعیین نشده'}</strong>
+              <strong>{room.settings.hostName || 'تعیین نشده'}</strong>
             </p>
           </div>
         </div>
@@ -224,32 +221,30 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
 
       {/* TAB 2: PEOPLE & HOST CONTROLS */}
       {activeTab === 'people' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="p-4 space-y-3 border-b border-[#e8eaed] shrink-0">
-            <div className="flex items-center gap-2">
+        <div>
+          <div>
+            <div>
               <button
                 type="button"
                 onClick={copyInvite}
-                className="flex-1 h-9 px-3 rounded-full bg-[#e8f0fe] hover:bg-[#d2e3fc] text-[#1967d2] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                <UserPlus className="w-4 h-4" />
+                <UserPlus />
                 <span>{copiedInvite ? 'لینک کپی شد' : 'دعوت افراد'}</span>
               </button>
               {isHost && (
                 <button
                   type="button"
                   onClick={onMuteAll}
-                  className="h-9 px-3 rounded-full bg-[#fce8e6] hover:bg-[#fad2cf] text-[#c5221f] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <MicOff className="w-3.5 h-3.5" />
+                  <MicOff />
                   <span>بستن صدای همه</span>
                 </button>
               )}
             </div>
 
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#5f6368] absolute right-3 top-1/2 -translate-y-1/2" />
-              <label htmlFor="search-people-input" className="sr-only">
+            <div>
+              <Search />
+              <label htmlFor="search-people-input">
                 جستجوی شرکت‌کننده
               </label>
               <input
@@ -258,47 +253,43 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="جستجوی افراد..."
-                className="w-full h-10 pr-9 pl-3 rounded-lg border border-[#dadce0] text-sm focus:outline-none focus:border-[#1a73e8]"
               />
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto meet-scroll p-4 space-y-5">
+          <div>
             {/* Raised Hands Queue */}
             {raisedHands.length > 0 && (
-              <section aria-label="دست‌های بالا رفته" className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#b06000] flex items-center gap-1.5">
-                    <RaiseHandIcon className="w-4 h-4" />
+              <section aria-label="دست‌های بالا رفته">
+                <div>
+                  <span>
+                    <RaiseHandIcon />
                     دست‌های بالا رفته ({toPersianDigits(raisedHands.length)})
                   </span>
                   {isHost && (
                     <button
                       type="button"
                       onClick={onLowerAllHands}
-                      className="text-xs text-[#1a73e8] hover:underline font-medium"
                     >
                       پایین آوردن همه
                     </button>
                   )}
                 </div>
-                <div className="space-y-2 bg-[#fef7e0] rounded-xl p-2.5">
+                <div>
                   {raisedHands.map((p) => (
-                    <div key={p.id} className="flex items-center justify-between gap-2 text-sm">
-                      <span className="font-medium text-[#202124] truncate">{p.name}</span>
+                    <div key={p.id}>
+                      <span>{p.name}</span>
                       {isHost && (
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div>
                           <button
                             type="button"
                             onClick={() => onGrantMic(p.id)}
-                            className="px-2.5 py-1 rounded-lg bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-medium transition-colors"
                           >
                             اجازه صحبت
                           </button>
                           <button
                             type="button"
                             onClick={() => onLowerHand(p.id)}
-                            className="px-2 py-1 rounded-lg text-xs text-[#b06000] hover:bg-black/5"
                           >
                             رد
                           </button>
@@ -312,97 +303,90 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
 
             {/* Host Controls */}
             {isHost && (
-              <section aria-label="کنترل‌های میزبان" className="bg-[#f8f9fa] rounded-xl p-3.5 space-y-3 border border-[#e8eaed]">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#1a73e8]">
-                  <Shield className="w-4 h-4" />
+              <section aria-label="کنترل‌های میزبان">
+                <div>
+                  <Shield />
                   <span>مدیریت دسترسی دانشجویان (استاد)</span>
                 </div>
-                <label className="flex items-center justify-between gap-2 text-xs text-[#3c4043] cursor-pointer">
+                <label>
                   <span>صحبت آزاد همه (بدون نیاز به اجازه دست)</span>
                   <input
                     type="checkbox"
                     checked={room.settings.allowMicToggle}
                     onChange={(e) => onUpdateSettings({ allowMicToggle: e.target.checked })}
-                    className="accent-[#1a73e8] w-4 h-4"
                   />
                 </label>
-                <label className="flex items-center justify-between gap-2 text-xs text-[#3c4043] cursor-pointer">
+                <label>
                   <span>اجازه ارسال پیام در چت</span>
                   <input
                     type="checkbox"
                     checked={room.settings.allowChat}
                     onChange={(e) => onUpdateSettings({ allowChat: e.target.checked })}
-                    className="accent-[#1a73e8] w-4 h-4"
                   />
                 </label>
-                <label className="flex items-center justify-between gap-2 text-xs text-[#3c4043] cursor-pointer">
+                <label>
                   <span>اجازه اشتراک صفحه نمایش</span>
                   <input
                     type="checkbox"
                     checked={room.settings.allowScreenShare}
                     onChange={(e) => onUpdateSettings({ allowScreenShare: e.target.checked })}
-                    className="accent-[#1a73e8] w-4 h-4"
                   />
                 </label>
-                <label className="flex items-center justify-between gap-2 text-xs text-[#3c4043] cursor-pointer">
-                  <span className="inline-flex items-center gap-1">
-                    <Lock className="w-3.5 h-3.5 text-[#5f6368]" />
+                <label>
+                  <span>
+                    <Lock />
                     قفل کردن ورود افراد جدید
                   </span>
                   <input
                     type="checkbox"
                     checked={room.settings.isLocked}
                     onChange={(e) => onUpdateSettings({ isLocked: e.target.checked })}
-                    className="accent-[#1a73e8] w-4 h-4"
                   />
                 </label>
               </section>
             )}
 
             {/* Participants List */}
-            <section aria-label="فهرست افراد حاضر" className="space-y-2">
-              <p className="text-xs font-medium text-[#5f6368]">
+            <section aria-label="فهرست افراد حاضر">
+              <p>
                 در کلاس ({toPersianDigits(filteredParticipants.length)})
               </p>
-              <div className="space-y-1">
+              <div>
                 {filteredParticipants.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between gap-2.5 py-2 px-2 rounded-lg hover:bg-[#f1f3f4] transition-colors"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div>
                       <div
-                        className="w-8 h-8 rounded-full text-white text-xs font-medium flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: p.avatarColor }}
                       >
                         {getInitialChar(p.name)}
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#202124] truncate">
+                      <div>
+                        <p>
                           {p.name}
                           {p.id === localParticipant.id ? ' (شما)' : ''}
                         </p>
                         {p.role === 'host' ? (
-                          <p className="text-[11px] text-[#1a73e8]">استاد / میزبان</p>
+                          <p>استاد / میزبان</p>
                         ) : p.canSpeak ? (
-                          <p className="text-[11px] text-[#137333]">دارای اجازه صحبت</p>
+                          <p>دارای اجازه صحبت</p>
                         ) : null}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div>
                       {p.handRaised && (
-                        <span className="text-[#b06000]" title="دست بالا">
-                          <RaiseHandIcon className="w-4 h-4" />
+                        <span title="دست بالا">
+                          <RaiseHandIcon />
                         </span>
                       )}
                       {p.micOn ? (
-                        <span className="w-7 h-7 rounded-full text-[#1a73e8] flex items-center justify-center">
-                          <MicIcon className="w-4 h-4" />
+                        <span>
+                          <MicIcon />
                         </span>
                       ) : (
-                        <span className="w-7 h-7 rounded-full text-[#5f6368] flex items-center justify-center">
-                          <MicOffIcon className="w-4 h-4" />
+                        <span>
+                          <MicOffIcon />
                         </span>
                       )}
                       {isHost && p.id !== localParticipant.id && (
@@ -411,11 +395,6 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                             <button
                               type="button"
                               onClick={() => (p.canSpeak ? onRevokeMic(p.id) : onGrantMic(p.id))}
-                              className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                                p.canSpeak
-                                  ? 'bg-[#fce8e6] text-[#c5221f] hover:bg-[#fad2cf]'
-                                  : 'bg-[#e8f0fe] text-[#1967d2] hover:bg-[#d2e3fc]'
-                              }`}
                             >
                               {p.canSpeak ? 'لغو صدا' : 'اجازه صحبت'}
                             </button>
@@ -425,18 +404,16 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                               type="button"
                               onClick={() => onMuteParticipant(p.id)}
                               aria-label={`بستن صدای ${p.name}`}
-                              className="w-8 h-8 rounded-full hover:bg-white text-[#5f6368] flex items-center justify-center"
                             >
-                              <MicOff className="w-3.5 h-3.5" />
+                              <MicOff />
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => onRemoveParticipant(p.id)}
                             aria-label={`اخراج ${p.name}`}
-                            className="w-8 h-8 rounded-full hover:bg-[#fce8e6] text-[#d93025] flex items-center justify-center"
                           >
-                            <UserX className="w-3.5 h-3.5" />
+                            <UserX />
                           </button>
                         </>
                       )}
@@ -451,34 +428,32 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
 
       {/* TAB 3: IN-CALL CHAT */}
       {activeTab === 'chat' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div>
           {isHost && (
-            <div className="px-4 py-2.5 bg-[#f8f9fa] border-b border-[#e8eaed] flex items-center justify-between text-xs text-[#3c4043] shrink-0">
+            <div>
               <span>اجازه ارسال پیام برای همه</span>
               <input
                 type="checkbox"
                 aria-label="اجازه ارسال پیام برای همه"
                 checked={room.settings.allowChat}
                 onChange={(e) => onUpdateSettings({ allowChat: e.target.checked })}
-                className="accent-[#1a73e8] w-4 h-4"
               />
             </div>
           )}
 
           {pinnedMessage && (
-            <div className="px-4 py-2.5 bg-[#e8f0fe] border-b border-[#d2e3fc] text-xs text-[#1967d2] flex items-start justify-between gap-2 shrink-0">
-              <div className="min-w-0">
-                <p className="font-medium flex items-center gap-1 mb-0.5">
-                  <Pin className="w-3 h-3" />
+            <div>
+              <div>
+                <p>
+                  <Pin />
                   پیام سنجاق‌شده ({pinnedMessage.senderName})
                 </p>
-                <p className="text-[#202124] break-words">{pinnedMessage.text}</p>
+                <p>{pinnedMessage.text}</p>
               </div>
               {isHost && (
                 <button
                   type="button"
                   onClick={() => onPinChat(null)}
-                  className="text-[#1967d2] hover:underline shrink-0"
                 >
                   برداشتن
                 </button>
@@ -486,12 +461,12 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto meet-scroll p-4 space-y-3">
+          <div>
             {room.chatMessages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center px-4 text-[#5f6368]">
-                <MessageSquare className="w-10 h-10 text-[#dadce0] mb-3" />
-                <p className="text-sm font-medium text-[#3c4043] mb-1">پیامی ثبت نشده است</p>
-                <p className="text-xs leading-5">
+              <div>
+                <MessageSquare />
+                <p>پیامی ثبت نشده است</p>
+                <p>
                   پیام‌های ارسالی برای همه حاضران در این جلسه کلاس مجازی نمایش داده می‌شوند.
                 </p>
               </div>
@@ -502,17 +477,16 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.18 }}
-                  className="group space-y-1"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xs font-medium text-[#202124] truncate">
+                  <div>
+                    <div>
+                      <span>
                         {msg.senderName}
                       </span>
                       {msg.senderRole === 'host' && (
-                        <span className="text-[10px] text-[#1a73e8] font-medium">میزبان</span>
+                        <span>میزبان</span>
                       )}
-                      <span className="text-[11px] text-[#5f6368] tabular-nums">
+                      <span>
                         {formatChatTimestamp(msg.timestamp)}
                       </span>
                     </div>
@@ -521,13 +495,12 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                         type="button"
                         onClick={() => onPinChat(msg.id)}
                         aria-label="سنجاق کردن پیام"
-                        className="opacity-0 group-hover:opacity-100 text-[#5f6368] hover:text-[#1a73e8] transition-opacity"
                       >
-                        <Pin className="w-3.5 h-3.5" />
+                        <Pin />
                       </button>
                     )}
                   </div>
-                  <p className="text-sm text-[#3c4043] leading-6 bg-[#f1f3f4] rounded-xl px-3.5 py-2 break-words">
+                  <p>
                     {msg.text}
                   </p>
                 </motion.div>
@@ -535,14 +508,14 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
             )}
           </div>
 
-          <form onSubmit={handleChatSubmit} className="p-3 border-t border-[#e8eaed] shrink-0">
+          <form onSubmit={handleChatSubmit}>
             {!room.settings.allowChat && !isHost ? (
-              <p className="text-xs text-center text-[#5f6368] py-2">
+              <p>
                 ارسال پیام توسط میزبان بسته شده است.
               </p>
             ) : (
-              <div className="flex items-center gap-2 bg-[#f1f3f4] rounded-full px-4 py-1.5">
-                <label htmlFor="in-call-chat-input" className="sr-only">
+              <div>
+                <label htmlFor="in-call-chat-input">
                   ارسال پیام به همه
                 </label>
                 <input
@@ -551,19 +524,13 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                   value={chatText}
                   onChange={(e) => setChatText(e.target.value)}
                   placeholder="ارسال پیام به همه..."
-                  className="flex-1 bg-transparent text-sm text-[#202124] placeholder:text-[#5f6368] focus:outline-none py-1.5"
                 />
                 <button
                   type="submit"
                   disabled={!chatText.trim()}
                   aria-label="ارسال پیام"
-                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                    chatText.trim()
-                      ? 'text-[#1a73e8] hover:bg-[#e8f0fe]'
-                      : 'text-[#80868b]/50'
-                  }`}
                 >
-                  <Send className="w-4 h-4" />
+                  <Send />
                 </button>
               </div>
             )}
@@ -573,39 +540,37 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
 
       {/* TAB 4: ACTIVITIES (Whiteboard, Polls, Q&A) */}
       {activeTab === 'activities' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div>
           {activitySubTab !== 'menu' && (
-            <div className="px-4 py-2.5 bg-[#f8f9fa] border-b border-[#e8eaed] flex items-center justify-between shrink-0">
+            <div>
               <button
                 type="button"
                 onClick={() => setActivitySubTab('menu')}
-                className="text-xs font-medium text-[#1a73e8] hover:underline"
               >
                 بازگشت به فهرست فعالیت‌ها
               </button>
-              <span className="text-xs font-medium text-[#5f6368]">
+              <span>
                 {activitySubTab === 'polls' ? 'نظرسنجی‌ها' : 'پرسش و پاسخ'}
               </span>
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto meet-scroll p-4 space-y-3">
+          <div>
             {activitySubTab === 'menu' && (
               <>
                 {isHost && (
                   <button
                     type="button"
                     onClick={() => onToggleWhiteboard(!room.whiteboardActive)}
-                    className="w-full p-4 rounded-xl border border-[#dadce0] hover:bg-[#f8f9fa] text-right flex items-center gap-3.5 transition-colors"
                   >
-                    <div className="w-11 h-11 rounded-full bg-[#e8f0fe] text-[#1a73e8] flex items-center justify-center shrink-0">
-                      <PenSquare className="w-5 h-5" />
+                    <div>
+                      <PenSquare />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-[#202124]">
+                    <div>
+                      <p>
                         {room.whiteboardActive ? 'بستن تخته سفید استاد' : 'تخته سفید استاد'}
                       </p>
-                      <p className="text-xs text-[#5f6368] mt-0.5">
+                      <p>
                         تدریس و رسم زنده توسط استاد روی تخته (نمایش زنده برای دانشجویان)
                       </p>
                     </div>
@@ -615,16 +580,15 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                 <button
                   type="button"
                   onClick={() => setActivitySubTab('polls')}
-                  className="w-full p-4 rounded-xl border border-[#dadce0] hover:bg-[#f8f9fa] text-right flex items-center gap-3.5 transition-colors"
                 >
-                  <div className="w-11 h-11 rounded-full bg-[#e6f4ea] text-[#137333] flex items-center justify-center shrink-0">
-                    <BarChart3 className="w-5 h-5" />
+                  <div>
+                    <BarChart3 />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-[#202124]">
+                  <div>
+                    <p>
                       نظرسنجی کلاسی ({toPersianDigits(room.polls.length)})
                     </p>
-                    <p className="text-xs text-[#5f6368] mt-0.5">
+                    <p>
                       سنجش سریع یادگیری دانشجویان با نمایش زنده درصد آرا
                     </p>
                   </div>
@@ -633,16 +597,15 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                 <button
                   type="button"
                   onClick={() => setActivitySubTab('qa')}
-                  className="w-full p-4 rounded-xl border border-[#dadce0] hover:bg-[#f8f9fa] text-right flex items-center gap-3.5 transition-colors"
                 >
-                  <div className="w-11 h-11 rounded-full bg-[#fef7e0] text-[#b06000] flex items-center justify-center shrink-0">
-                    <HelpCircle className="w-5 h-5" />
+                  <div>
+                    <HelpCircle />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-[#202124]">
+                  <div>
+                    <p>
                       پرسش و پاسخ ({toPersianDigits(room.questions.length)})
                     </p>
-                    <p className="text-xs text-[#5f6368] mt-0.5">
+                    <p>
                       ثبت سوالات کلاسی و رای مثبت به سوالات مهم
                     </p>
                   </div>
@@ -652,14 +615,13 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
 
             {/* POLLS SUB-VIEW */}
             {activitySubTab === 'polls' && (
-              <div className="space-y-4">
+              <div>
                 {isHost && !creatingPoll && (
                   <button
                     type="button"
                     onClick={() => setCreatingPoll(true)}
-                    className="w-full h-10 rounded-lg bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-medium inline-flex items-center justify-center gap-2"
                   >
-                    <Plus className="w-4 h-4" />
+                    <Plus />
                     <span>ایجاد نظرسنجی جدید</span>
                   </button>
                 )}
@@ -667,14 +629,12 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                 {creatingPoll && (
                   <form
                     onSubmit={handleCreatePollSubmit}
-                    className="p-3.5 rounded-xl border border-[#dadce0] bg-[#f8f9fa] space-y-2.5"
                   >
                     <input
                       type="text"
                       value={pollQuestion}
                       onChange={(e) => setPollQuestion(e.target.value)}
                       placeholder="سوال نظرسنجی..."
-                      className="w-full h-9 px-3 rounded-lg border border-[#dadce0] bg-white text-sm"
                     />
                     {pollOptions.map((opt, idx) => (
                       <input
@@ -687,29 +647,25 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                           setPollOptions(next);
                         }}
                         placeholder={`گزینه ${toPersianDigits(idx + 1)}`}
-                        className="w-full h-9 px-3 rounded-lg border border-[#dadce0] bg-white text-sm"
                       />
                     ))}
                     {pollOptions.length < 5 && (
                       <button
                         type="button"
                         onClick={() => setPollOptions([...pollOptions, ''])}
-                        className="text-xs text-[#1a73e8] font-medium hover:underline"
                       >
                         + افزودن گزینه
                       </button>
                     )}
-                    <div className="flex items-center justify-end gap-2 pt-1">
+                    <div>
                       <button
                         type="button"
                         onClick={() => setCreatingPoll(false)}
-                        className="px-3 py-1.5 rounded-md text-xs text-[#5f6368] hover:bg-white"
                       >
                         انصراف
                       </button>
                       <button
                         type="submit"
-                        className="px-4 py-1.5 rounded-md text-xs font-medium bg-[#1a73e8] text-white"
                       >
                         انتشار نظرسنجی
                       </button>
@@ -718,7 +674,7 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                 )}
 
                 {room.polls.length === 0 ? (
-                  <p className="text-xs text-center text-[#5f6368] py-8">
+                  <p>
                     هنوز نظرسنجی‌ای ایجاد نشده است.
                   </p>
                 ) : (
@@ -730,15 +686,14 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                     return (
                       <div
                         key={poll.id}
-                        className="p-3.5 rounded-xl border border-[#dadce0] space-y-2.5"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-medium text-[#202124]">{poll.question}</p>
-                          <span className="text-[11px] text-[#5f6368] shrink-0">
+                        <div>
+                          <p>{poll.question}</p>
+                          <span>
                             {poll.isOpen ? 'فعال' : 'بسته شده'}
                           </span>
                         </div>
-                        <div className="space-y-2">
+                        <div>
                           {poll.options.map((opt) => {
                             const voted = opt.voterIds.includes(localParticipant.id);
                             const pct =
@@ -751,21 +706,15 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                                 type="button"
                                 disabled={!poll.isOpen}
                                 onClick={() => onVotePoll(poll.id, opt.id)}
-                                className={`w-full text-right rounded-lg border px-3 py-2 text-xs relative overflow-hidden transition-colors ${
-                                  voted
-                                    ? 'border-[#1a73e8] bg-[#e8f0fe]/60'
-                                    : 'border-[#dadce0] hover:bg-[#f8f9fa]'
-                                }`}
                               >
                                 <motion.div
-                                  className="absolute inset-y-0 right-0 bg-[#1a73e8]/15 pointer-events-none"
                                   initial={{ width: 0 }}
                                   animate={{ width: `${pct}%` }}
                                   transition={{ type: 'spring', stiffness: 260, damping: 28 }}
                                 />
-                                <div className="relative flex items-center justify-between gap-2">
-                                  <span className="font-medium text-[#202124]">{opt.text}</span>
-                                  <span className="tabular-nums text-[#5f6368]">
+                                <div>
+                                  <span>{opt.text}</span>
+                                  <span>
                                     {toPersianDigits(pct)}٪ ({toPersianDigits(opt.voterIds.length)})
                                   </span>
                                 </div>
@@ -777,7 +726,6 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                           <button
                             type="button"
                             onClick={() => onClosePoll(poll.id)}
-                            className="text-xs text-[#d93025] hover:underline"
                           >
                             بستن نظرسنجی
                           </button>
@@ -791,26 +739,24 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
 
             {/* Q&A SUB-VIEW */}
             {activitySubTab === 'qa' && (
-              <div className="space-y-4">
-                <form onSubmit={handleAskSubmit} className="flex items-center gap-2">
+              <div>
+                <form onSubmit={handleAskSubmit}>
                   <input
                     type="text"
                     value={qaInput}
                     onChange={(e) => setQaInput(e.target.value)}
                     placeholder="سوال خود را بپرسید..."
-                    className="flex-1 h-10 px-3 rounded-lg border border-[#dadce0] text-sm focus:outline-none focus:border-[#1a73e8]"
                   />
                   <button
                     type="submit"
                     disabled={!qaInput.trim()}
-                    className="h-10 px-4 rounded-lg bg-[#1a73e8] text-white text-xs font-medium disabled:opacity-50"
                   >
                     ثبت
                   </button>
                 </form>
 
                 {room.questions.length === 0 ? (
-                  <p className="text-xs text-center text-[#5f6368] py-8">
+                  <p>
                     هنوز سوالی پرسیده نشده است.
                   </p>
                 ) : (
@@ -819,29 +765,21 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                     return (
                       <div
                         key={q.id}
-                        className={`p-3 rounded-xl border space-y-2 ${
-                          q.answered ? 'border-[#ceead6] bg-[#e6f4ea]/40' : 'border-[#dadce0]'
-                        }`}
                       >
-                        <div className="flex items-center justify-between text-xs text-[#5f6368]">
+                        <div>
                           <span>{q.authorName}</span>
                           {q.answered && (
-                            <span className="text-[#137333] font-medium">پاسخ داده شد</span>
+                            <span>پاسخ داده شد</span>
                           )}
                         </div>
-                        <p className="text-sm text-[#202124] leading-6">{q.text}</p>
-                        <div className="flex items-center justify-between pt-1">
+                        <p>{q.text}</p>
+                        <div>
                           <button
                             type="button"
                             onClick={() => onUpvoteQuestion(q.id)}
-                            className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md border ${
-                              upvoted
-                                ? 'border-[#1a73e8] bg-[#e8f0fe] text-[#1a73e8]'
-                                : 'border-[#dadce0] text-[#5f6368]'
-                            }`}
                           >
-                            <ThumbsUp className="w-3.5 h-3.5" />
-                            <span className="tabular-nums">
+                            <ThumbsUp />
+                            <span>
                               {toPersianDigits(q.upvoterIds.length)}
                             </span>
                           </button>
@@ -849,7 +787,6 @@ export const ClassroomSidebars: React.FC<ClassroomSidebarsProps> = ({
                             <button
                               type="button"
                               onClick={() => onToggleQuestionAnswered(q.id)}
-                              className="text-xs text-[#1a73e8] hover:underline"
                             >
                               {q.answered ? 'علامت به عنوان بی‌پاسخ' : 'علامت پاسخ داده شد'}
                             </button>

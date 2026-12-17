@@ -78,7 +78,6 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <motion.div
             role="dialog"
@@ -88,71 +87,65 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="w-full max-w-xl bg-white text-[#202124] rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]"
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-[#e8eaed] flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-full bg-[#e8f0fe] text-[#1a73e8] flex items-center justify-center">
-                  <Sparkles className="w-5 h-5" />
+            <div>
+              <div>
+                <span>
+                  <Sparkles />
                 </span>
                 <div>
-                  <h3 id="visual-effects-title" className="text-lg font-medium">
+                  <h3 id="visual-effects-title">
                     جلوه‌های بصری و انیمیشن‌ها
                   </h3>
-                  <p className="text-xs text-[#5f6368]">
+                  <p>
                     پس‌زمینه، فیلتر رنگ و افکت‌های متحرک دوربین
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div>
                 <button
                   type="button"
                   onClick={resetAll}
                   title="بازنشانی جلوه‌ها"
-                  className="h-9 px-3 rounded-full hover:bg-[#f1f3f4] text-xs font-medium text-[#5f6368] inline-flex items-center gap-1.5"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw />
                   <span>حذف همه</span>
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="بستن جلوه‌های بصری"
-                  className="w-9 h-9 rounded-full hover:bg-[#f1f3f4] text-[#5f6368] flex items-center justify-center"
                 >
-                  <X className="w-5 h-5" />
+                  <X />
                 </button>
               </div>
             </div>
 
-            <div className="p-6 overflow-y-auto meet-scroll space-y-5">
+            <div>
               {/* Live Preview Stage */}
               <div
-                className={`relative w-full h-44 rounded-2xl overflow-hidden flex items-center justify-center shadow-inner transition-colors duration-300 ${previewBgClass}`}
-                style={previewFilterCss ? { filter: previewFilterCss } : undefined}
               >
                 <VisualEffectsOverlay effects={effects} />
                 <motion.div
                   animate={{ scale: [1, 1.03, 1] }}
                   transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                  className="relative z-20 w-20 h-20 rounded-full bg-[#1a73e8] text-white text-3xl font-medium flex items-center justify-center shadow-lg ring-4 ring-white/20"
                 >
                   {getInitialChar(userName)}
                 </motion.div>
-                <span className="absolute bottom-2.5 right-3 z-20 text-xs text-white/90 bg-black/45 px-2.5 py-1 rounded-full">
+                <span>
                   پیش‌نمایش زنده جلوه
                 </span>
               </div>
 
               {/* Studio Light Switch */}
-              <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#f8f9fa] border border-[#e8eaed]">
-                <div className="flex items-center gap-2.5">
-                  <Sun className="w-4 h-4 text-[#e37400]" />
+              <div>
+                <div>
+                  <Sun />
                   <div>
-                    <p className="text-sm font-medium text-[#202124]">نورپردازی استودیویی (Studio Light)</p>
-                    <p className="text-xs text-[#5f6368]">افزایش شفافیت و روشنایی چهره در کلاس</p>
+                    <p>نورپردازی استودیویی (Studio Light)</p>
+                    <p>افزایش شفافیت و روشنایی چهره در کلاس</p>
                   </div>
                 </div>
                 <input
@@ -160,12 +153,11 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
                   aria-label="نورپردازی استودیویی"
                   checked={effects.studioLight}
                   onChange={(e) => onChangeEffects({ ...effects, studioLight: e.target.checked })}
-                  className="accent-[#1a73e8] w-4 h-4"
                 />
               </div>
 
               {/* Tabs */}
-              <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f1f3f4] rounded-xl">
+              <div>
                 {(
                   [
                     ['backgrounds', 'پس‌زمینه'],
@@ -177,11 +169,6 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
                     key={tabKey}
                     type="button"
                     onClick={() => setActiveTab(tabKey)}
-                    className={`py-2 px-3 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
-                      activeTab === tabKey
-                        ? 'bg-white text-[#1a73e8] shadow-sm'
-                        : 'text-[#5f6368] hover:text-[#202124]'
-                    }`}
                   >
                     {label}
                   </button>
@@ -190,7 +177,7 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
 
               {/* Tab Content */}
               {activeTab === 'backgrounds' && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
                   {BACKGROUNDS.map((bg) => {
                     const active = effects.background === bg.id;
                     return (
@@ -199,14 +186,9 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
                         type="button"
                         whileTap={{ scale: 0.96 }}
                         onClick={() => onChangeEffects({ ...effects, background: bg.id })}
-                        className={`p-2 rounded-xl border text-right transition-colors ${
-                          active
-                            ? 'border-[#1a73e8] bg-[#e8f0fe]/55 ring-1 ring-[#1a73e8]'
-                            : 'border-[#dadce0] hover:bg-[#f8f9fa]'
-                        }`}
                       >
-                        <div className={`w-full h-14 rounded-lg mb-2 ${bg.previewClass}`} />
-                        <p className="text-xs font-medium text-[#202124] truncate">{bg.label}</p>
+                        <div />
+                        <p>{bg.label}</p>
                       </motion.button>
                     );
                   })}
@@ -214,7 +196,7 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
               )}
 
               {activeTab === 'filters' && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
                   {FILTERS.map((flt) => {
                     const active = effects.filter === flt.id;
                     return (
@@ -223,14 +205,9 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
                         type="button"
                         whileTap={{ scale: 0.96 }}
                         onClick={() => onChangeEffects({ ...effects, filter: flt.id })}
-                        className={`p-3 rounded-xl border flex items-center gap-3 transition-colors ${
-                          active
-                            ? 'border-[#1a73e8] bg-[#e8f0fe]/55 ring-1 ring-[#1a73e8]'
-                            : 'border-[#dadce0] hover:bg-[#f8f9fa]'
-                        }`}
                       >
-                        <span className={`w-8 h-8 rounded-full shrink-0 ${flt.swatch}`} />
-                        <span className="text-xs font-medium text-[#202124]">{flt.label}</span>
+                        <span />
+                        <span>{flt.label}</span>
                       </motion.button>
                     );
                   })}
@@ -238,7 +215,7 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
               )}
 
               {activeTab === 'animations' && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
                   {OVERLAYS.map((ov) => {
                     const active = effects.overlay === ov.id;
                     return (
@@ -247,14 +224,9 @@ export const VisualEffectsModal: React.FC<VisualEffectsModalProps> = ({
                         type="button"
                         whileTap={{ scale: 0.96 }}
                         onClick={() => onChangeEffects({ ...effects, overlay: ov.id })}
-                        className={`p-3.5 rounded-xl border flex flex-col items-center justify-center gap-2 transition-colors ${
-                          active
-                            ? 'border-[#1a73e8] bg-[#e8f0fe]/55 ring-1 ring-[#1a73e8]'
-                            : 'border-[#dadce0] hover:bg-[#f8f9fa]'
-                        }`}
                       >
-                        <span className="text-2xl">{ov.icon}</span>
-                        <span className="text-xs font-medium text-[#202124]">{ov.label}</span>
+                        <span>{ov.icon}</span>
+                        <span>{ov.label}</span>
                       </motion.button>
                     );
                   })}

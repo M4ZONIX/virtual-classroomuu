@@ -41,7 +41,6 @@ export const LayoutModal: React.FC<LayoutModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <motion.div
             role="dialog"
@@ -51,14 +50,13 @@ export const LayoutModal: React.FC<LayoutModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-            className="w-full max-w-md bg-white text-[#202124] rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col"
           >
-            <div className="px-6 py-4 border-b border-[#e8eaed] flex items-center justify-between">
+            <div>
               <div>
-                <h3 id="layout-modal-title" className="text-lg font-medium">
+                <h3 id="layout-modal-title">
                   تغییر چیدمان صفحه
                 </h3>
-                <p className="text-xs text-[#5f6368] mt-0.5">
+                <p>
                   انتخاب نحوه نمایش ۱۰+ شرکت‌کننده در کلاس
                 </p>
               </div>
@@ -66,44 +64,37 @@ export const LayoutModal: React.FC<LayoutModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="بستن"
-                className="w-9 h-9 rounded-full hover:bg-[#f1f3f4] text-[#5f6368] flex items-center justify-center"
               >
-                <X className="w-5 h-5" />
+                <X />
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
-              <div className="space-y-2.5">
+            <div>
+              <div>
                 {modes.map((m) => (
                   <label
                     key={m.id}
-                    className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
-                      layoutMode === m.id
-                        ? 'border-[#1a73e8] bg-[#e8f0fe]/45'
-                        : 'border-[#dadce0] hover:bg-[#f8f9fa]'
-                    }`}
                   >
                     <input
                       type="radio"
                       name="layout-mode"
                       checked={layoutMode === m.id}
                       onChange={() => onChangeLayout(m.id)}
-                      className="mt-1 accent-[#1a73e8]"
                     />
                     <div>
-                      <p className="text-sm font-medium text-[#202124]">{m.title}</p>
-                      <p className="text-xs text-[#5f6368] mt-0.5">{m.desc}</p>
+                      <p>{m.title}</p>
+                      <p>{m.desc}</p>
                     </div>
                   </label>
                 ))}
               </div>
 
-              <div className="pt-4 border-t border-[#e8eaed]">
-                <div className="flex items-center justify-between mb-2">
-                  <label htmlFor="max-tiles-slider" className="text-sm font-medium text-[#202124]">
+              <div>
+                <div>
+                  <label htmlFor="max-tiles-slider">
                     حداکثر کاشی‌ها در هر صفحه
                   </label>
-                  <span className="text-sm font-medium text-[#1a73e8] tabular-nums">
+                  <span>
                     {toPersianDigits(maxTiles)} نفر
                   </span>
                 </div>
@@ -115,9 +106,8 @@ export const LayoutModal: React.FC<LayoutModalProps> = ({
                   step={1}
                   value={stepIndex}
                   onChange={(e) => onChangeMaxTiles(TILE_STEPS[Number(e.target.value)] ?? 16)}
-                  className="w-full accent-[#1a73e8]"
                 />
-                <div className="flex justify-between text-[11px] text-[#5f6368] tabular-nums mt-1">
+                <div>
                   {TILE_STEPS.map((val) => (
                     <span key={val}>{toPersianDigits(val)}</span>
                   ))}
@@ -179,7 +169,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <motion.div
             role="dialog"
@@ -189,28 +178,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-            className="w-full max-w-lg bg-white text-[#202124] rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]"
           >
-            <div className="px-6 py-4 border-b border-[#e8eaed] flex items-center justify-between">
-              <h3 id="settings-modal-title" className="text-lg font-medium">
+            <div>
+              <h3 id="settings-modal-title">
                 تنظیمات صدا، تصویر و افکت‌های صوتی
               </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="بستن تنظیمات"
-            className="w-9 h-9 rounded-full hover:bg-[#f1f3f4] text-[#5f6368] flex items-center justify-center"
           >
-            <X className="w-5 h-5" />
+            <X />
           </button>
         </div>
 
-        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto meet-scroll">
+        <div>
           {/* Sound Effects Section */}
-          <section className="p-4 rounded-xl bg-[#f8f9fa] border border-[#e8eaed] space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-medium text-[#202124]">
-                <Volume2 className="w-4 h-4 text-[#1a73e8]" />
+          <section>
+            <div>
+              <div>
+                <Volume2 />
                 <span>افکت‌های صوتی کلاس مجازی</span>
               </div>
               <input
@@ -218,14 +205,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 aria-label="فعال بودن افکت‌های صوتی"
                 checked={soundsOn}
                 onChange={(e) => handleToggleSounds(e.target.checked)}
-                className="accent-[#1a73e8] w-4 h-4"
               />
             </div>
 
             <div>
-              <div className="flex justify-between text-xs text-[#5f6368] mb-1">
+              <div>
                 <span>بلندی صدای افکت‌ها</span>
-                <span className="tabular-nums">{toPersianDigits(Math.round(volume * 100))}٪</span>
+                <span>{toPersianDigits(Math.round(volume * 100))}٪</span>
               </div>
               <input
                 type="range"
@@ -235,13 +221,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 step={0.05}
                 value={volume}
                 onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                className="w-full accent-[#1a73e8]"
               />
             </div>
 
-            <div className="pt-1">
-              <p className="text-xs text-[#5f6368] mb-2">پیش‌نمایش و تست افکت‌های صوتی:</p>
-              <div className="flex flex-wrap gap-2">
+            <div>
+              <p>پیش‌نمایش و تست افکت‌های صوتی:</p>
+              <div>
                 {(
                   [
                     ['join', 'ورود به کلاس'],
@@ -257,7 +242,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key={soundKey}
                     type="button"
                     onClick={() => meetSounds.play(soundKey)}
-                    className="px-3 py-1.5 rounded-lg bg-white border border-[#dadce0] hover:bg-[#e8f0fe] hover:border-[#1a73e8] text-xs font-medium text-[#3c4043] transition-colors"
                   >
                     {label}
                   </button>
@@ -267,16 +251,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </section>
 
           {/* Devices */}
-          <div className="space-y-3">
+          <div>
             <div>
-              <label htmlFor="select-mic-device" className="block text-xs font-medium text-[#5f6368] mb-1.5">
+              <label htmlFor="select-mic-device">
                 میکروفون
               </label>
               <select
                 id="select-mic-device"
                 value={selectedAudioInput}
                 onChange={(e) => onSelectAudioInput(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-[#dadce0] text-sm bg-white"
               >
                 {audioInputs.length === 0 ? (
                   <option value="">میکروفون پیش‌فرض سیستم</option>
@@ -291,14 +274,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             <div>
-              <label htmlFor="select-cam-device" className="block text-xs font-medium text-[#5f6368] mb-1.5">
+              <label htmlFor="select-cam-device">
                 دوربین
               </label>
               <select
                 id="select-cam-device"
                 value={selectedVideoInput}
                 onChange={(e) => onSelectVideoInput(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-[#dadce0] text-sm bg-white"
               >
                 {videoInputs.length === 0 ? (
                   <option value="">دوربین پیش‌فرض سیستم</option>
@@ -313,10 +295,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             <div>
-              <span className="block text-xs font-medium text-[#5f6368] mb-1.5">
+              <span>
                 جلوه پس‌زمینه دوربین
               </span>
-              <div className="grid grid-cols-3 gap-2">
+              <div>
                 {(
                   [
                     ['none', 'بدون افکت'],
@@ -328,11 +310,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key={eff}
                     type="button"
                     onClick={() => onChangeBgEffect(eff)}
-                    className={`py-2 px-3 rounded-lg border text-xs font-medium transition-colors ${
-                      bgEffect === eff
-                        ? 'border-[#1a73e8] bg-[#e8f0fe] text-[#1a73e8]'
-                        : 'border-[#dadce0] text-[#3c4043] hover:bg-[#f1f3f4]'
-                    }`}
                   >
                     {label}
                   </button>

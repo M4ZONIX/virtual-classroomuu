@@ -31,9 +31,9 @@ const VisualEffectsModal = lazy(() =>
 
 function ScreenLoading() {
   return (
-    <div className="min-h-[100dvh] grid place-items-center bg-[#f8faff] text-[#65738a]" role="status">
-      <span className="inline-flex items-center gap-3 rounded-full border border-[#e3e8f1] bg-white/90 px-5 py-3 shadow-sm">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#536df4]" />
+    <div role="status">
+      <span>
+        <span />
         کلاس در حال آماده‌شدن است…
       </span>
     </div>
