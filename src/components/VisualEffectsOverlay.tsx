@@ -62,24 +62,17 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
   const overlay: VideoOverlayEffect = effects.overlay;
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">
+    <div>
       {/* Virtual Environment Subtle Texture */}
       {effects.background === 'classroom' && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              'radial-gradient(rgba(255,255,255,0.28) 1px, transparent 1px)',
-            backgroundSize: '20px 20px',
-          }}
         />
       )}
 
       {effects.background === 'library' && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 opacity-25 bg-[radial-gradient(circle_at_75%_20%,rgba(251,188,4,0.35),transparent_55%)]"
         />
       )}
 
@@ -87,7 +80,6 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
       {(effects.studioLight || overlay === 'studio-ring') && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.18)_0%,rgba(255,255,255,0.04)_48%,rgba(0,0,0,0.35)_100%)] ring-inset ring-1 ring-white/20"
         />
       )}
 
@@ -97,15 +89,6 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
           <span
             key={s.id}
             aria-hidden="true"
-            className="meet-sparkle-dot absolute rounded-full bg-[#fde047] shadow-[0_0_8px_rgba(253,224,71,0.85)]"
-            style={{
-              left: s.left,
-              top: s.top,
-              width: `${s.size}px`,
-              height: `${s.size}px`,
-              animationDelay: s.delay,
-              animationDuration: s.duration,
-            }}
           />
         ))}
 
@@ -115,15 +98,6 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
           <span
             key={p.id}
             aria-hidden="true"
-            className="meet-confetti-piece absolute -top-3 rounded-xs"
-            style={{
-              left: p.left,
-              width: compact ? '6px' : '8px',
-              height: compact ? '10px' : '13px',
-              backgroundColor: p.color,
-              animationDelay: p.delay,
-              animationDuration: p.duration,
-            }}
           />
         ))}
 
@@ -133,14 +107,6 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
           <span
             key={p.id}
             aria-hidden="true"
-            className="meet-snow-flake absolute -top-3 rounded-full bg-white/85"
-            style={{
-              left: p.left,
-              width: compact ? '5px' : '7px',
-              height: compact ? '5px' : '7px',
-              animationDelay: p.delay,
-              animationDuration: p.duration,
-            }}
           />
         ))}
 
@@ -150,12 +116,6 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
           <span
             key={p.id}
             aria-hidden="true"
-            className="meet-heart-rise absolute -bottom-4 text-sm sm:text-base opacity-85"
-            style={{
-              left: p.left,
-              animationDelay: p.delay,
-              animationDuration: p.duration,
-            }}
           >
             {p.id % 2 === 0 ? '💖' : '✨'}
           </span>

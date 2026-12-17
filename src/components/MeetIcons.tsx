@@ -1,11 +1,7 @@
 import React from 'react';
 
-interface IconProps {
-  className?: string;
-}
-
-export const MeetBrandLogo: React.FC<IconProps> = ({ className = 'w-9 h-9' }) => (
-  <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+export const MeetBrandLogo: React.FC = () => (
+  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
     <rect x="4" y="8" width="28" height="32" rx="6" fill="#ffffff" fillOpacity="0.01" />
     <path d="M14.5 7.5L6.5 15.5H14.5V7.5Z" fill="#EA4335" />
     <path d="M6.5 15.5H14.5V32.5H6.5V15.5Z" fill="#1A73E8" />
@@ -30,7 +26,7 @@ export const MeetBrandLogo: React.FC<IconProps> = ({ className = 'w-9 h-9' }) =>
   </svg>
 );
 
-export const MicIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const MicIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -38,7 +34,6 @@ export const MicIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" fillOpacity="0.18" />
@@ -48,7 +43,7 @@ export const MicIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
   </svg>
 );
 
-export const MicOffIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const MicOffIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -56,7 +51,6 @@ export const MicOffIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <path d="M9 9.5v1a3 3 0 0 0 5.12 2.12" />
@@ -69,7 +63,7 @@ export const MicOffIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
   </svg>
 );
 
-export const VideoCamIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const VideoCamIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -77,7 +71,6 @@ export const VideoCamIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => 
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <rect x="2.75" y="6" width="13.5" height="12" rx="2.75" fill="currentColor" fillOpacity="0.18" />
@@ -85,7 +78,7 @@ export const VideoCamIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => 
   </svg>
 );
 
-export const VideoCamOffIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const VideoCamOffIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -93,7 +86,6 @@ export const VideoCamOffIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) 
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <path d="M10.5 6h3a2.75 2.75 0 0 1 2.75 2.75v3" />
@@ -103,13 +95,13 @@ export const VideoCamOffIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) 
   </svg>
 );
 
-export const CallEndIcon: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+export const CallEndIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M12 8.75c-3.95 0-7.65 1.48-10.37 4.02-.54.5-.57 1.35-.05 1.88l1.94 1.97c.49.5 1.29.52 1.81.04l2.06-1.88c.35-.32.56-.77.56-1.25v-1.72c1.3-.36 2.66-.56 4.05-.56s2.75.2 4.05.56v1.72c0 .48.21.93.56 1.25l2.06 1.88c.52.48 1.32.46 1.81-.04l1.94-1.97c.52-.53.49-1.38-.05-1.88C19.65 10.23 15.95 8.75 12 8.75z" />
   </svg>
 );
 
-export const PresentToAllIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const PresentToAllIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -117,7 +109,6 @@ export const PresentToAllIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' })
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <rect x="2.75" y="4" width="18.5" height="14" rx="2.5" fill="currentColor" fillOpacity="0.1" />
@@ -127,7 +118,7 @@ export const PresentToAllIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' })
   </svg>
 );
 
-export const RaiseHandIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const RaiseHandIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -135,7 +126,6 @@ export const RaiseHandIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =>
     strokeWidth="1.85"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <path d="M18 11.5V6.8a1.3 1.3 0 0 0-2.6 0v4.2" />
@@ -145,7 +135,7 @@ export const RaiseHandIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =>
   </svg>
 );
 
-export const CaptionsIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const CaptionsIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -153,7 +143,6 @@ export const CaptionsIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => 
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2.75" fill="currentColor" fillOpacity="0.1" />
@@ -162,7 +151,7 @@ export const CaptionsIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => 
   </svg>
 );
 
-export const MoodReactionIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const MoodReactionIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -170,7 +159,6 @@ export const MoodReactionIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' })
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <circle cx="12" cy="12" r="9.25" fill="currentColor" fillOpacity="0.1" />
@@ -180,15 +168,15 @@ export const MoodReactionIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' })
   </svg>
 );
 
-export const MoreVertIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+export const MoreVertIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <circle cx="12" cy="5.75" r="1.75" />
     <circle cx="12" cy="12" r="1.75" />
     <circle cx="12" cy="18.25" r="1.75" />
   </svg>
 );
 
-export const InfoOutlineIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const InfoOutlineIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -196,7 +184,6 @@ export const InfoOutlineIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) 
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <circle cx="12" cy="12" r="9.25" />
@@ -205,7 +192,7 @@ export const InfoOutlineIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) 
   </svg>
 );
 
-export const PeopleIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const PeopleIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -213,7 +200,6 @@ export const PeopleIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <circle cx="9.25" cy="8.25" r="3.25" fill="currentColor" fillOpacity="0.14" />
@@ -223,7 +209,7 @@ export const PeopleIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
   </svg>
 );
 
-export const ChatBubbleIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const ChatBubbleIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -231,7 +217,6 @@ export const ChatBubbleIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <path
@@ -244,7 +229,7 @@ export const ChatBubbleIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =
   </svg>
 );
 
-export const ActivitiesIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const ActivitiesIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -252,7 +237,6 @@ export const ActivitiesIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <path d="M12 3.25l4.75 8h-9.5L12 3.25z" fill="currentColor" fillOpacity="0.14" />
@@ -261,7 +245,7 @@ export const ActivitiesIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =
   </svg>
 );
 
-export const PinIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+export const PinIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -269,7 +253,6 @@ export const PinIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <path d="M9 4.5h6v5.2l2.2 2.55v1.5H6.8v-1.5L9 9.7V4.5z" fill="currentColor" fillOpacity="0.16" />
@@ -277,7 +260,7 @@ export const PinIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
-export const ShieldHostIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const ShieldHostIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -285,7 +268,6 @@ export const ShieldHostIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <path
@@ -297,7 +279,7 @@ export const ShieldHostIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =
   </svg>
 );
 
-export const VisualEffectsIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const VisualEffectsIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -305,7 +287,6 @@ export const VisualEffectsIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <path
@@ -318,7 +299,7 @@ export const VisualEffectsIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }
   </svg>
 );
 
-export const LayoutGridIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+export const LayoutGridIcon: React.FC = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -326,7 +307,6 @@ export const LayoutGridIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =
     strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={className}
     aria-hidden="true"
   >
     <rect x="3.5" y="3.5" width="7" height="7" rx="1.75" fill="currentColor" fillOpacity="0.12" />
