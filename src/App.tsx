@@ -204,20 +204,14 @@ export default function App() {
         return false;
       }
       const reqId = ++videoRequestRef.current;
-      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
       const targetDevice = opts?.deviceId !== undefined ? opts.deviceId : selectedVideoInput;
       const targetFacing = opts?.facing ?? facingMode;
-      const baseVideo: MediaTrackConstraints = {
-        width: { ideal: isMobile ? 640 : 1280, max: 1280 },
-        height: { ideal: isMobile ? 480 : 720, max: 720 },
-        frameRate: { ideal: isMobile ? 24 : 30, max: 30 },
-      };
       try {
         const videoStream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: targetDevice
-            ? { ...baseVideo, deviceId: { exact: targetDevice } }
-            : { ...baseVideo, facingMode: { ideal: targetFacing } },
+            ? { deviceId: { exact: targetDevice } }
+            : { facingMode: { ideal: targetFacing } },
         });
         const newTrack = videoStream.getVideoTracks()[0] ?? null;
         if (reqId !== videoRequestRef.current || !newTrack) {

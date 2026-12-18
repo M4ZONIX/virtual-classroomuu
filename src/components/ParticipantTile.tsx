@@ -148,33 +148,46 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
   const orbColor = getMeetOrbColor(participant.avatarColor);
 
   const isSpeakingActive = participant.isSpeaking && participant.micOn;
+  const videoAspectRatio =
+    showVideo && cameraResolution && cameraResolution.width > 0 && cameraResolution.height > 0
+      ? `${cameraResolution.width} / ${cameraResolution.height}`
+      : undefined;
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.94 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+    <div
       data-testid={`participant-tile-${participant.id}`}
       data-presenting={participant.isPresenting ? 'true' : undefined}
-      className={`group relative w-full h-full overflow-hidden select-none ${
-        isPip ? 'rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.55)] ring-1 ring-white/15' : 'rounded-2xl'
-      } ${isSpeakingActive ? 'ring-2 ring-[#a8c7fa]' : ''} ${stageBgClass}`}
-      style={{
-        background: stageBgClass ? undefined : tileGradient,
-        filter: filterCss || undefined,
-      }}
+      className={`relative w-full h-full flex items-center justify-center ${
+        isPip ? 'justify-end items-end' : ''
+      }`}
     >
-      {/* Visual Effects Animated Layer when avatar is shown */}
-      {cssEffects && <VisualEffectsOverlay effects={cssEffects} compact={compact || isPip} />}
+      <motion.div
+        layout
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.94 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+        className={`group relative overflow-hidden select-none rounded-2xl ${
+          videoAspectRatio ? 'max-w-full max-h-full' : 'w-full h-full'
+        } ${isPip ? 'shadow-[0_12px_32px_rgba(0,0,0,0.55)] ring-1 ring-white/15' : ''} ${
+          isSpeakingActive ? 'ring-2 ring-[#a8c7fa]' : ''
+        } ${stageBgClass}`}
+        style={{
+          background: stageBgClass ? undefined : showVideo ? '#131314' : tileGradient,
+          filter: filterCss || undefined,
+          aspectRatio: videoAspectRatio,
+          width: videoAspectRatio ? 'auto' : undefined,
+          height: videoAspectRatio ? '100%' : undefined,
+        }}
+      >
+        {/* Visual Effects Animated Layer when avatar is shown */}
+        {cssEffects && <VisualEffectsOverlay effects={cssEffects} compact={compact || isPip} />}
 
-      {/* Hidden audio element so remote mic audio plays even when camera is off */}
-      {!isLocal && !showVideo && <audio ref={audioRef} autoPlay playsInline className="hidden" />}
+        {/* Hidden audio element so remote mic audio plays even when camera is off */}
+        {!isLocal && !showVideo && <audio ref={audioRef} autoPlay playsInline className="hidden" />}
 
-      {/* Video or Exact Google Meet Concentric Avatar Stage */}
-      {showVideo ? (
-        <div className="relative w-full h-full bg-[#202124]">
+        {/* Video or Exact Google Meet Concentric Avatar Stage */}
+        {showVideo ? (
           <video
             ref={videoRef}
             autoPlay
@@ -182,12 +195,11 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
             muted={isLocal}
             onLoadedMetadata={syncVideoDimensions}
             onResize={syncVideoDimensions}
-            className={`w-full h-full ${
-              participant.isPresenting ? 'object-contain bg-[#131314]' : 'object-cover'
-            } ${isLocal && !participant.isPresenting ? 'scale-x-[-1]' : ''}`}
+            className={`w-full h-full block object-contain bg-[#131314] ${
+              isLocal && !participant.isPresenting ? 'scale-x-[-1]' : ''
+            }`}
           />
-        </div>
-      ) : (
+        ) : (
         <div className="relative z-10 w-full h-full flex items-center justify-center">
           {/* Concentric Meet halo ring (exact match to Screenshot 1) */}
           <div className="relative flex items-center justify-center">
@@ -401,6 +413,7 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
           )}
         </div>
       </div>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 };

@@ -539,7 +539,7 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
               />
 
               {/* Corner Self-View PiP Tile */}
-              <div className="absolute bottom-3 left-3 w-36 h-24 sm:w-52 sm:h-32 z-20">
+              <div className="absolute bottom-3 left-3 w-36 h-32 sm:w-56 sm:h-40 z-20 pointer-events-auto">
                 <ParticipantTile
                   participant={localParticipant}
                   isLocal

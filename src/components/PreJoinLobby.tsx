@@ -181,31 +181,34 @@ export const PreJoinLobby: React.FC<PreJoinLobbyProps> = ({
             className="space-y-3"
           >
             <div
-              className={`relative aspect-[16/9] w-full rounded-3xl overflow-hidden bg-[#1e1f20] shadow-2xl ring-1 ring-white/10 flex items-center justify-center ${
-                !videoShown ? getBackgroundStageClass(visualEffects.background) : ''
-              }`}
-              style={
-                !videoShown && getVideoFilterCss(visualEffects.filter, visualEffects.studioLight)
-                  ? { filter: getVideoFilterCss(visualEffects.filter, visualEffects.studioLight) }
-                  : undefined
-              }
+              className={`relative max-w-full max-h-[62vh] mx-auto rounded-3xl overflow-hidden bg-[#1e1f20] shadow-2xl ring-1 ring-white/10 flex items-center justify-center ${
+                videoShown && cameraResolution ? 'w-auto' : 'w-full'
+              } ${!videoShown ? getBackgroundStageClass(visualEffects.background) : ''}`}
+              style={{
+                aspectRatio:
+                  videoShown && cameraResolution
+                    ? `${cameraResolution.width} / ${cameraResolution.height}`
+                    : '16 / 9',
+                filter:
+                  !videoShown && getVideoFilterCss(visualEffects.filter, visualEffects.studioLight)
+                    ? getVideoFilterCss(visualEffects.filter, visualEffects.studioLight)
+                    : undefined,
+              }}
             >
               {!videoShown && <VisualEffectsOverlay effects={visualEffects} />}
 
               {camOn && localStream ? (
-                <div className="relative w-full h-full">
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    onLoadedMetadata={syncVideoDimensions}
-                    onResize={syncVideoDimensions}
-                    className={`w-full h-full object-cover scale-x-[-1] ${getBackgroundBlurClass(
-                      visualEffects.background,
-                    )}`}
-                  />
-                </div>
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  onLoadedMetadata={syncVideoDimensions}
+                  onResize={syncVideoDimensions}
+                  className={`w-full h-full block object-contain scale-x-[-1] ${getBackgroundBlurClass(
+                    visualEffects.background,
+                  )}`}
+                />
               ) : (
                 <div className="relative z-10 flex flex-col items-center gap-4 px-6 text-center">
                   <motion.div
