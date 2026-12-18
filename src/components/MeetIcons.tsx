@@ -1,7 +1,7 @@
 import React from 'react';
 
-export const MeetBrandLogo: React.FC = () => (
-  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+export const MeetBrandLogo: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
     <rect x="4" y="8" width="28" height="32" rx="6" fill="#ffffff" fillOpacity="0.01" />
     <path d="M14.5 7.5L6.5 15.5H14.5V7.5Z" fill="#EA4335" />
     <path d="M6.5 15.5H14.5V32.5H6.5V15.5Z" fill="#1A73E8" />

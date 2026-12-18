@@ -10,6 +10,7 @@ import { meetSounds } from './utils/meetSounds.ts';
 import { useClassroomSocket } from './hooks/useClassroomSocket.ts';
 import { MeetLanding } from './components/MeetLanding.tsx';
 import { useEffectsStream } from './hooks/useEffectsStream.ts';
+import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 
 type AppScreen = 'landing' | 'lobby' | 'room' | 'postcall';
 
@@ -31,9 +32,12 @@ const VisualEffectsModal = lazy(() =>
 
 function ScreenLoading() {
   return (
-    <div role="status">
-      <span>
-        <span />
+    <div
+      role="status"
+      className="h-dvh w-screen bg-[#131314] text-[#e3e3e3] flex items-center justify-center"
+    >
+      <span className="inline-flex items-center gap-3 text-sm text-[#c4c7c5]">
+        <span className="w-5 h-5 rounded-full border-2 border-[#a8c7fa]/30 border-t-[#a8c7fa] animate-spin" />
         کلاس در حال آماده‌شدن است…
       </span>
     </div>
@@ -84,6 +88,7 @@ export default function App() {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedAudioInput, setSelectedAudioInput] = useState('');
   const [selectedVideoInput, setSelectedVideoInput] = useState('');
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -93,7 +98,8 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
-  const mediaRequestRef = useRef(0);
+  const audioRequestRef = useRef(0);
+  const videoRequestRef = useRef(0);
   const micOnRef = useRef(micOn);
   const camOnRef = useRef(camOn);
 
@@ -115,75 +121,150 @@ export default function App() {
     }
   }, []);
 
-  const acquireUserMedia = useCallback(
-    async (wantMic: boolean, wantCam: boolean) => {
-      const requestId = ++mediaRequestRef.current;
-      if (!wantMic && !wantCam) {
-        stopMediaStream(localStreamRef.current);
-        localStreamRef.current = null;
-        setLocalStream(null);
-        return;
+  const mergeLocalTrack = useCallback((kind: 'audio' | 'video', newTrack: MediaStreamTrack | null, stopPrevious: boolean) => {
+    const prevStream = localStreamRef.current;
+    const keepTracks: MediaStreamTrack[] = [];
+    if (prevStream) {
+      for (const t of prevStream.getTracks()) {
+        if (t.kind === kind) {
+          if (stopPrevious && t !== newTrack) t.stop();
+        } else if (t.readyState === 'live') {
+          keepTracks.push(t);
+        }
       }
+    }
+    if (newTrack && newTrack.readyState === 'live') {
+      keepTracks.push(newTrack);
+    }
+    const nextStream = keepTracks.length > 0 ? new MediaStream(keepTracks) : null;
+    localStreamRef.current = nextStream;
+    setLocalStream(nextStream);
+  }, []);
 
+  const refreshDevices = useCallback(async () => {
+    try {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      const list = await navigator.mediaDevices.enumerateDevices();
+      setDevices(list);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Acquire ONLY audio track so turning on mic NEVER stops or restarts the active webcam!
+  const acquireAudioTrack = useCallback(
+    async (deviceIdOverride?: string): Promise<boolean> => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setMediaError('دسترسی به دوربین یا میکروفون در این مرورگر در دسترس نیست.');
-        return;
+        setMediaError('دسترسی به میکروفون در این مرورگر در دسترس نیست.');
+        return false;
       }
-
+      const reqId = ++audioRequestRef.current;
+      const targetDevice = deviceIdOverride ?? selectedAudioInput;
       try {
-        stopMediaStream(localStreamRef.current);
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: wantMic
-            ? selectedAudioInput
-              ? { deviceId: { exact: selectedAudioInput } }
-              : true
-            : false,
-          video: wantCam
-            ? selectedVideoInput
-              ? { deviceId: { exact: selectedVideoInput }, width: { ideal: 1280 }, height: { ideal: 720 } }
-              : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
-            : false,
+        const audioStream = await navigator.mediaDevices.getUserMedia({
+          audio: targetDevice
+            ? {
+                deviceId: { exact: targetDevice },
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+              }
+            : {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+              },
+          video: false,
         });
-        if (requestId !== mediaRequestRef.current) {
-          stopMediaStream(stream);
-          return;
+        const newTrack = audioStream.getAudioTracks()[0] ?? null;
+        if (reqId !== audioRequestRef.current || !newTrack) {
+          stopMediaStream(audioStream);
+          return false;
         }
-        localStreamRef.current = stream;
-        setLocalStream(stream);
+        newTrack.enabled = micOnRef.current;
+        mergeLocalTrack('audio', newTrack, true);
         setMediaError(null);
-
-        const list = await navigator.mediaDevices.enumerateDevices().catch(() => []);
-        setDevices(list);
+        void refreshDevices();
+        return true;
       } catch {
-        if (requestId === mediaRequestRef.current) {
-          setMediaError('اجازه دسترسی به دوربین/میکروفون داده نشد؛ در حالت آواتار شرکت می‌کنید.');
+        if (reqId === audioRequestRef.current) {
+          showToast('اجازه دسترسی به میکروفون داده نشد؛ دوربین شما بدون تغییر فعال می‌ماند.');
         }
+        return false;
       }
     },
-    [selectedAudioInput, selectedVideoInput, stopMediaStream],
+    [mergeLocalTrack, refreshDevices, selectedAudioInput, showToast, stopMediaStream],
+  );
+
+  // Acquire ONLY video track so turning on/switching cam NEVER stops or restarts the active mic!
+  const acquireVideoTrack = useCallback(
+    async (opts?: { deviceId?: string; facing?: 'user' | 'environment' }): Promise<boolean> => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setMediaError('دسترسی به دوربین در این مرورگر در دسترس نیست.');
+        return false;
+      }
+      const reqId = ++videoRequestRef.current;
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+      const targetDevice = opts?.deviceId !== undefined ? opts.deviceId : selectedVideoInput;
+      const targetFacing = opts?.facing ?? facingMode;
+      const baseVideo: MediaTrackConstraints = {
+        width: { ideal: isMobile ? 640 : 1280, max: 1280 },
+        height: { ideal: isMobile ? 480 : 720, max: 720 },
+        frameRate: { ideal: isMobile ? 24 : 30, max: 30 },
+      };
+      try {
+        const videoStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: targetDevice
+            ? { ...baseVideo, deviceId: { exact: targetDevice } }
+            : { ...baseVideo, facingMode: { ideal: targetFacing } },
+        });
+        const newTrack = videoStream.getVideoTracks()[0] ?? null;
+        if (reqId !== videoRequestRef.current || !newTrack) {
+          stopMediaStream(videoStream);
+          return false;
+        }
+        newTrack.enabled = camOnRef.current;
+        mergeLocalTrack('video', newTrack, true);
+        setMediaError(null);
+        void refreshDevices();
+        return true;
+      } catch {
+        if (reqId === videoRequestRef.current) {
+          showToast('اجازه دسترسی به دوربین داده نشد؛ میکروفون شما بدون تغییر فعال می‌ماند.');
+        }
+        return false;
+      }
+    },
+    [facingMode, mergeLocalTrack, refreshDevices, selectedVideoInput, showToast, stopMediaStream],
   );
 
   // Clean up streams on unmount
   useEffect(() => {
     return () => {
-      mediaRequestRef.current += 1;
+      audioRequestRef.current += 1;
+      videoRequestRef.current += 1;
       stopMediaStream(localStreamRef.current);
       stopMediaStream(screenStreamRef.current);
     };
   }, [stopMediaStream]);
 
-  // Real microphone level analyzer for speaking rings
+  // Real microphone level analyzer (throttled for smooth Android & desktop performance)
   const socketRefUpdateSpeaking = useRef<(speaking: boolean) => void>(() => {});
+  const lastAudioLevelRef = useRef(0);
   useEffect(() => {
     if (!localStream || !micOn) {
-      setAudioLevel(0);
+      if (lastAudioLevelRef.current !== 0) {
+        lastAudioLevelRef.current = 0;
+        setAudioLevel(0);
+      }
       socketRefUpdateSpeaking.current(false);
       return;
     }
-    const audioTracks = localStream.getAudioTracks();
+    const audioTracks = localStream.getAudioTracks().filter((t) => t.readyState === 'live');
     if (audioTracks.length === 0) return;
 
-    let rafId = 0;
+    let timerId = 0;
     let ctx: AudioContext | null = null;
     let lastSpeaking = false;
 
@@ -193,9 +274,10 @@ export default function App() {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       ctx = new AudioCtx();
-      const source = ctx.createMediaStreamSource(localStream);
+      const audioOnlyStream = new MediaStream(audioTracks);
+      const source = ctx.createMediaStreamSource(audioOnlyStream);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
+      analyser.fftSize = 128;
       source.connect(analyser);
       const data = new Uint8Array(analyser.frequencyBinCount);
 
@@ -204,25 +286,33 @@ export default function App() {
         let sum = 0;
         for (let i = 0; i < data.length; i += 1) sum += data[i] ?? 0;
         const avg = sum / data.length / 255;
-        setAudioLevel(Math.min(1, avg * 3.5));
+
+        // Only push audioLevel React state on the lobby screen (and only if noticeably changed)
+        if (screen === 'lobby') {
+          const level = Math.min(1, avg * 3.5);
+          if (Math.abs(level - lastAudioLevelRef.current) > 0.04) {
+            lastAudioLevelRef.current = level;
+            setAudioLevel(level);
+          }
+        }
 
         const speakingNow = avg > 0.045;
         if (speakingNow !== lastSpeaking) {
           lastSpeaking = speakingNow;
           socketRefUpdateSpeaking.current(speakingNow);
         }
-        rafId = window.requestAnimationFrame(sample);
+        timerId = window.setTimeout(sample, 100);
       };
-      rafId = window.requestAnimationFrame(sample);
+      sample();
     } catch {
       // ignore audio context restriction
     }
 
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      if (timerId) window.clearTimeout(timerId);
       if (ctx) ctx.close().catch(() => {});
     };
-  }, [localStream, micOn]);
+  }, [localStream, micOn, screen]);
 
   // تصویر دوربین بعد از اعمال افکت‌های واقعی (محو/پس‌زمینه/فیلتر/انیمیشن)
   const effectsStream = useEffectsStream(localStream, visualEffects, camOn, showToast);
@@ -339,14 +429,21 @@ export default function App() {
       }
     }
     meetSounds.play(next ? 'micOn' : 'micOff');
+    micOnRef.current = next;
     setMicOn(next);
-    if (next && (!localStreamRef.current || localStreamRef.current.getAudioTracks().length === 0)) {
-      await acquireUserMedia(true, camOnRef.current);
-    } else {
-      localStreamRef.current?.getAudioTracks().forEach((t) => {
-        t.enabled = next;
-      });
+
+    const existingAudio = localStreamRef.current?.getAudioTracks().find((t) => t.readyState === 'live');
+    if (next && !existingAudio) {
+      const ok = await acquireAudioTrack();
+      if (!ok) {
+        micOnRef.current = false;
+        setMicOn(false);
+        return;
+      }
+    } else if (existingAudio) {
+      existingAudio.enabled = next;
     }
+
     if (screen === 'room') {
       socket.updateSelf({ micOn: next, isSpeaking: next ? undefined : false });
     }
@@ -354,16 +451,32 @@ export default function App() {
 
   const handleToggleCam = async () => {
     const next = !camOnRef.current;
+    camOnRef.current = next;
     setCamOn(next);
-    if (next && (!localStreamRef.current || localStreamRef.current.getVideoTracks().length === 0)) {
-      await acquireUserMedia(micOnRef.current, true);
-    } else {
-      localStreamRef.current?.getVideoTracks().forEach((t) => {
-        t.enabled = next;
-      });
+
+    const existingVideo = localStreamRef.current?.getVideoTracks().find((t) => t.readyState === 'live');
+    if (next && !existingVideo) {
+      const ok = await acquireVideoTrack();
+      if (!ok) {
+        camOnRef.current = false;
+        setCamOn(false);
+        return;
+      }
+    } else if (existingVideo) {
+      existingVideo.enabled = next;
     }
+
     if (screen === 'room') {
       socket.updateSelf({ camOn: next });
+    }
+  };
+
+  const handleSwitchCamera = async () => {
+    const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+    setFacingMode(nextFacing);
+    setSelectedVideoInput('');
+    if (camOnRef.current) {
+      await acquireVideoTrack({ deviceId: '', facing: nextFacing });
     }
   };
 
@@ -547,6 +660,10 @@ export default function App() {
               questions: [],
               whiteboardStrokes: [],
               whiteboardActive: false,
+              whiteboardPage: 0,
+              whiteboardPageCount: 1,
+              whiteboardTemplate: 'dots',
+              whiteboardAllowStudents: false,
               settings: {
                 allowChat: true,
                 allowScreenShare: true,
@@ -562,10 +679,13 @@ export default function App() {
           screenStream={screenStream}
           remoteStreams={socket.remoteStreams}
           reactions={socket.reactions}
+          laserCursors={socket.laserCursors}
           visualEffects={visualEffects}
           toastMessage={toastMessage ?? socket.errorMessage}
+          onChangeVisualEffects={setVisualEffects}
           onToggleMic={() => void handleToggleMic()}
           onToggleCam={() => void handleToggleCam()}
+          onSwitchCamera={() => void handleSwitchCamera()}
           onToggleHand={handleToggleHand}
           onToggleScreenShare={() => void handleToggleScreenShare()}
           onSendReaction={socket.sendReaction}
@@ -587,7 +707,12 @@ export default function App() {
           onToggleQuestionAnswered={socket.toggleQuestionAnswered}
           onToggleWhiteboard={socket.toggleWhiteboard}
           onAddWhiteboardStroke={socket.sendWhiteboardStroke}
+          onRemoveWhiteboardStroke={socket.removeWhiteboardStroke}
           onClearWhiteboard={socket.clearWhiteboard}
+          onChangeWhiteboardPage={socket.changeWhiteboardPage}
+          onChangeWhiteboardTemplate={socket.setWhiteboardTemplate}
+          onToggleWhiteboardAllowStudents={socket.setWhiteboardPermission}
+          onSendWhiteboardLaser={socket.sendWhiteboardLaser}
           onOpenEffects={() => setEffectsOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
           onLeaveCall={handleLeaveCall}
@@ -622,11 +747,11 @@ export default function App() {
             bgEffect={visualEffects.background}
             onSelectAudioInput={(id) => {
               setSelectedAudioInput(id);
-              if (micOn) void acquireUserMedia(true, camOn);
+              if (micOnRef.current) void acquireAudioTrack(id);
             }}
             onSelectVideoInput={(id) => {
               setSelectedVideoInput(id);
-              if (camOn) void acquireUserMedia(micOn, true);
+              if (camOnRef.current) void acquireVideoTrack({ deviceId: id });
             }}
             onChangeBgEffect={(background) =>
               setVisualEffects((prev) => ({ ...prev, background }))
@@ -642,11 +767,14 @@ export default function App() {
             open={effectsOpen}
             effects={visualEffects}
             userName={userName || 'شما'}
+            localStream={effectsStream}
+            camOn={camOn}
             onChangeEffects={setVisualEffects}
             onClose={() => setEffectsOpen(false)}
           />
         </Suspense>
       )}
+      <OfflineIndicator />
     </MotionConfig>
   );
 }

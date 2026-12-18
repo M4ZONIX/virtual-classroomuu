@@ -1,5 +1,6 @@
 import React from 'react';
 import type { BackgroundEffect, VideoFilter, VideoOverlayEffect, VisualEffectsConfig } from '../shared/types.ts';
+import { BACKGROUND_IMAGES } from '../utils/backgrounds.ts';
 
 export function getVideoFilterCss(filter: VideoFilter, studioLight: boolean): string {
   const parts: string[] = [];
@@ -24,6 +25,8 @@ export function getBackgroundStageClass(bg: BackgroundEffect): string {
       return 'bg-gradient-to-br from-[#1b3a4b] via-[#243b55] to-[#141e30]';
     case 'library':
       return 'bg-gradient-to-br from-[#3b2618] via-[#2b1e16] to-[#1a1412]';
+    case 'studio':
+      return 'bg-gradient-to-br from-[#6b655d] via-[#4a453f] to-[#2e2a26]';
     case 'aurora':
       return 'meet-aurora-bg';
     case 'sunset':
@@ -60,19 +63,28 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
   compact = false,
 }) => {
   const overlay: VideoOverlayEffect = effects.overlay;
+  const bgImg = BACKGROUND_IMAGES[effects.background];
 
   return (
-    <div>
-      {/* Virtual Environment Subtle Texture */}
-      {effects.background === 'classroom' && (
-        <div
+    <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+      {/* Photo Virtual Background when camera is off */}
+      {bgImg && (
+        <img
+          src={bgImg}
+          alt=""
           aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover opacity-55"
         />
       )}
 
-      {effects.background === 'library' && (
+      {/* Subtle Blur backdrop for blur presets */}
+      {(effects.background === 'blur-light' || effects.background === 'blur-strong') && (
         <div
           aria-hidden="true"
+          className={`absolute inset-0 ${
+            effects.background === 'blur-strong' ? 'backdrop-blur-md bg-black/25' : 'backdrop-blur-sm bg-black/10'
+          }`}
         />
       )}
 
@@ -80,6 +92,11 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
       {(effects.studioLight || overlay === 'studio-ring') && (
         <div
           aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 45%, rgba(255,248,230,0.22) 0%, rgba(255,248,230,0.06) 45%, rgba(0,0,0,0.25) 100%)',
+          }}
         />
       )}
 
@@ -89,6 +106,17 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
           <span
             key={s.id}
             aria-hidden="true"
+            className="meet-sparkle absolute rounded-full bg-amber-200 shadow-[0_0_8px_2px_rgba(253,230,138,0.8)]"
+            style={
+              {
+                left: s.left,
+                top: s.top,
+                width: s.size,
+                height: s.size,
+                '--delay': s.delay,
+                '--dur': s.duration,
+              } as React.CSSProperties
+            }
           />
         ))}
 
@@ -98,6 +126,17 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
           <span
             key={p.id}
             aria-hidden="true"
+            className="meet-fall absolute top-0 rounded-sm"
+            style={
+              {
+                left: p.left,
+                width: compact ? 6 : 8,
+                height: compact ? 10 : 14,
+                backgroundColor: p.color,
+                '--delay': p.delay,
+                '--dur': p.duration,
+              } as React.CSSProperties
+            }
           />
         ))}
 
@@ -107,6 +146,16 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
           <span
             key={p.id}
             aria-hidden="true"
+            className="meet-fall absolute top-0 rounded-full bg-white/85"
+            style={
+              {
+                left: p.left,
+                width: compact ? 5 : 7,
+                height: compact ? 5 : 7,
+                '--delay': p.delay,
+                '--dur': p.duration,
+              } as React.CSSProperties
+            }
           />
         ))}
 
@@ -116,6 +165,14 @@ export const VisualEffectsOverlay: React.FC<VisualEffectsOverlayProps> = ({
           <span
             key={p.id}
             aria-hidden="true"
+            className="meet-rise absolute bottom-0 text-lg select-none"
+            style={
+              {
+                left: p.left,
+                '--delay': p.delay,
+                '--dur': p.duration,
+              } as React.CSSProperties
+            }
           >
             {p.id % 2 === 0 ? '💖' : '✨'}
           </span>

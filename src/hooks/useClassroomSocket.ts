@@ -8,7 +8,9 @@ import type {
   QuestionItem,
   RoomSettings,
   RoomSnapshot,
+  WhiteboardLaserCursor,
   WhiteboardStroke,
+  WhiteboardTemplate,
 } from '../shared/types.ts';
 import { meetSounds } from '../utils/meetSounds.ts';
 import { apiUrl, wsUrl } from '../utils/backend.ts';
@@ -57,6 +59,7 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
   const [connected, setConnected] = useState(false);
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [reactions, setReactions] = useState<FloatingReaction[]>([]);
+  const [laserCursors, setLaserCursors] = useState<Record<string, WhiteboardLaserCursor>>({});
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -68,6 +71,8 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
   const pollingCursorRef = useRef(0);
   const pollingSendQueueRef = useRef(Promise.resolve());
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const remoteStreamsRef = useRef<Map<string, MediaStream>>(new Map());
+  const makingOfferRef = useRef<Map<string, boolean>>(new Map());
   const localStreamRef = useRef<MediaStream | null>(localStream);
   const callbacksRef = useRef({ onForceMuted, onMicGranted, onRemovedFromRoom, onToast });
 
@@ -118,6 +123,8 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
       }
       peerConnectionsRef.current.delete(peerId);
     }
+    makingOfferRef.current.delete(peerId);
+    remoteStreamsRef.current.delete(peerId);
     setRemoteStreams((prev) => {
       if (!(peerId in prev)) return prev;
       const next = { ...prev };
@@ -132,6 +139,29 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
     }
   }, [cleanupPeerConnection]);
 
+  const sendNegotiationOffer = useCallback(
+    async (peerId: string, pc: RTCPeerConnection) => {
+      if (makingOfferRef.current.get(peerId) || pc.signalingState !== 'stable') return;
+      try {
+        makingOfferRef.current.set(peerId, true);
+        const offer = await pc.createOffer();
+        if (pc.signalingState !== 'stable') return;
+        await pc.setLocalDescription(offer);
+        sendRaw({
+          type: 'webrtc:signal',
+          targetId: peerId,
+          signalType: 'offer',
+          payload: pc.localDescription ?? offer,
+        });
+      } catch {
+        // ignore negotiation failure in restricted environments
+      } finally {
+        makingOfferRef.current.set(peerId, false);
+      }
+    },
+    [sendRaw],
+  );
+
   const ensurePeerConnection = useCallback(
     (peerId: string): RTCPeerConnection | null => {
       if (typeof RTCPeerConnection === 'undefined') return null;
@@ -144,7 +174,9 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
       const currentStream = localStreamRef.current;
       if (currentStream) {
         for (const track of currentStream.getTracks()) {
-          pc.addTrack(track, currentStream);
+          if (track.readyState === 'live') {
+            pc.addTrack(track, currentStream);
+          }
         }
       }
 
@@ -159,11 +191,31 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
         }
       };
 
+      // Persistent composite MediaStream per peer so adding/updating an audio track NEVER clears the video track!
       pc.ontrack = (event) => {
-        const [stream] = event.streams;
-        if (stream) {
-          setRemoteStreams((prev) => ({ ...prev, [peerId]: stream }));
+        let composite = remoteStreamsRef.current.get(peerId);
+        if (!composite) {
+          composite = new MediaStream();
+          remoteStreamsRef.current.set(peerId, composite);
         }
+        const incomingTrack = event.track;
+        const oldSameKind = composite
+          .getTracks()
+          .filter((t) => t.kind === incomingTrack.kind && t.id !== incomingTrack.id);
+        for (const old of oldSameKind) {
+          composite.removeTrack(old);
+        }
+        if (!composite.getTracks().some((t) => t.id === incomingTrack.id)) {
+          composite.addTrack(incomingTrack);
+        }
+        // Trigger React update with a shallow wrapper when track set changes so <video> stays bound
+        const syncedStream = new MediaStream(composite.getTracks());
+        remoteStreamsRef.current.set(peerId, syncedStream);
+        setRemoteStreams((prev) => ({ ...prev, [peerId]: syncedStream }));
+      };
+
+      pc.onnegotiationneeded = () => {
+        void sendNegotiationOffer(peerId, pc);
       };
 
       pc.onconnectionstatechange = () => {
@@ -174,56 +226,49 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
 
       return pc;
     },
-    [cleanupPeerConnection, sendRaw],
+    [cleanupPeerConnection, sendNegotiationOffer, sendRaw],
   );
 
+  // Sync local tracks cleanly: NEVER replace unchanged video tracks, ONLY renegotiate when a new kind is added!
   useEffect(() => {
     localStreamRef.current = localStream;
+    if (!localStream) return;
+
+    const liveTracks = localStream.getTracks().filter((t) => t.readyState === 'live');
     for (const [peerId, pc] of peerConnectionsRef.current.entries()) {
+      const transceivers = pc.getTransceivers ? pc.getTransceivers() : [];
       const senders = pc.getSenders();
-      const tracks = localStream ? localStream.getTracks() : [];
-      for (const track of tracks) {
-        const matchingSender = senders.find((s) => s.track?.kind === track.kind);
+      let addedNewKind = false;
+
+      for (const track of liveTracks) {
+        const matchingSender = senders.find((s) => {
+          if (s.track?.kind === track.kind) return true;
+          const t = transceivers.find((tr) => tr.sender === s);
+          return t?.receiver?.track?.kind === track.kind;
+        });
         if (matchingSender) {
-          matchingSender.replaceTrack(track).catch(() => {});
-        } else if (localStream) {
+          if (matchingSender.track !== track) {
+            void matchingSender.replaceTrack(track).catch(() => {});
+          }
+        } else {
           pc.addTrack(track, localStream);
+          addedNewKind = true;
         }
       }
-      if (pc.signalingState === 'stable' && localStream) {
-        pc.createOffer()
-          .then((offer) => pc.setLocalDescription(offer).then(() => offer))
-          .then((offer) => {
-            sendRaw({
-              type: 'webrtc:signal',
-              targetId: peerId,
-              signalType: 'offer',
-              payload: offer,
-            });
-          })
-          .catch(() => {});
+
+      if (addedNewKind && pc.signalingState === 'stable') {
+        void sendNegotiationOffer(peerId, pc);
       }
     }
-  }, [localStream, sendRaw]);
+  }, [localStream, sendNegotiationOffer]);
 
   const initiateOffer = useCallback(
     async (peerId: string) => {
       const pc = ensurePeerConnection(peerId);
       if (!pc) return;
-      try {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        sendRaw({
-          type: 'webrtc:signal',
-          targetId: peerId,
-          signalType: 'offer',
-          payload: offer,
-        });
-      } catch {
-        // ignore negotiation failure in restricted environments
-      }
+      await sendNegotiationOffer(peerId, pc);
     },
-    [ensurePeerConnection, sendRaw],
+    [ensurePeerConnection, sendNegotiationOffer],
   );
 
   const handleServerEvent = useCallback(
@@ -458,8 +503,89 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
         return;
       }
 
+      if (type === 'whiteboard:stroke-removed') {
+        const strokeId = String(data.strokeId || '');
+        setRoom((prev) =>
+          prev
+            ? { ...prev, whiteboardStrokes: prev.whiteboardStrokes.filter((s) => s.id !== strokeId) }
+            : prev,
+        );
+        return;
+      }
+
       if (type === 'whiteboard:cleared') {
-        setRoom((prev) => (prev ? { ...prev, whiteboardStrokes: [] } : prev));
+        const pageIndex = typeof data.pageIndex === 'number' ? data.pageIndex : null;
+        setRoom((prev) => {
+          if (!prev) return prev;
+          if (pageIndex === null) return { ...prev, whiteboardStrokes: [] };
+          return {
+            ...prev,
+            whiteboardStrokes: prev.whiteboardStrokes.filter(
+              (s) => (s.pageIndex ?? 0) !== pageIndex,
+            ),
+          };
+        });
+        return;
+      }
+
+      if (type === 'whiteboard:page-updated') {
+        const page = Math.max(0, Number(data.page) || 0);
+        const pageCount = Math.max(1, Number(data.pageCount) || 1);
+        setRoom((prev) =>
+          prev ? { ...prev, whiteboardPage: page, whiteboardPageCount: pageCount } : prev,
+        );
+        return;
+      }
+
+      if (type === 'whiteboard:state') {
+        const page = Math.max(0, Number(data.page) || 0);
+        const pageCount = Math.max(1, Number(data.pageCount) || 1);
+        const strokes = Array.isArray(data.strokes) ? (data.strokes as WhiteboardStroke[]) : [];
+        setRoom((prev) =>
+          prev
+            ? {
+                ...prev,
+                whiteboardPage: page,
+                whiteboardPageCount: pageCount,
+                whiteboardStrokes: strokes,
+              }
+            : prev,
+        );
+        return;
+      }
+
+      if (type === 'whiteboard:template-updated') {
+        const template = String(data.template || 'dots') as WhiteboardTemplate;
+        setRoom((prev) => (prev ? { ...prev, whiteboardTemplate: template } : prev));
+        return;
+      }
+
+      if (type === 'whiteboard:permission-updated') {
+        const allowStudents = Boolean(data.allowStudents);
+        setRoom((prev) =>
+          prev ? { ...prev, whiteboardAllowStudents: allowStudents } : prev,
+        );
+        return;
+      }
+
+      if (type === 'whiteboard:laser-moved') {
+        const cursor: WhiteboardLaserCursor = {
+          participantId: String(data.participantId || ''),
+          name: String(data.name || ''),
+          x: Number(data.x) || 0,
+          y: Number(data.y) || 0,
+          active: Boolean(data.active),
+          updatedAt: Number(data.updatedAt) || Date.now(),
+        };
+        if (!cursor.participantId) return;
+        setLaserCursors((prev) => {
+          if (!cursor.active) {
+            const next = { ...prev };
+            delete next[cursor.participantId];
+            return next;
+          }
+          return { ...prev, [cursor.participantId]: cursor };
+        });
         return;
       }
 
@@ -474,22 +600,43 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
 
         try {
           if (signalType === 'offer') {
-            await pc.setRemoteDescription(new RTCSessionDescription(payload as RTCSessionDescriptionInit));
+            const isPolite = Boolean(localId && localId > fromId);
+            const offerCollision =
+              Boolean(makingOfferRef.current.get(fromId)) || pc.signalingState !== 'stable';
+            if (offerCollision && !isPolite) {
+              return;
+            }
+            if (offerCollision && isPolite) {
+              await Promise.all([
+                pc.setLocalDescription({ type: 'rollback' }),
+                pc.setRemoteDescription(
+                  new RTCSessionDescription(payload as RTCSessionDescriptionInit),
+                ),
+              ]);
+            } else {
+              await pc.setRemoteDescription(
+                new RTCSessionDescription(payload as RTCSessionDescriptionInit),
+              );
+            }
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             sendRaw({
               type: 'webrtc:signal',
               targetId: fromId,
               signalType: 'answer',
-              payload: answer,
+              payload: pc.localDescription ?? answer,
             });
           } else if (signalType === 'answer') {
-            await pc.setRemoteDescription(new RTCSessionDescription(payload as RTCSessionDescriptionInit));
+            if (pc.signalingState === 'have-local-offer') {
+              await pc.setRemoteDescription(
+                new RTCSessionDescription(payload as RTCSessionDescriptionInit),
+              );
+            }
           } else if (signalType === 'ice' && payload) {
             await pc.addIceCandidate(new RTCIceCandidate(payload as RTCIceCandidateInit));
           }
         } catch {
-          // ignore race conditions in WebRTC signaling
+          // ignore transient race conditions in WebRTC signaling
         }
       }
     },
@@ -736,10 +883,94 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
     [sendRaw],
   );
 
-  const clearWhiteboard = useCallback(() => {
-    setRoom((prev) => (prev ? { ...prev, whiteboardStrokes: [] } : prev));
-    sendRaw({ type: 'whiteboard:clear' });
-  }, [sendRaw]);
+  const removeWhiteboardStroke = useCallback(
+    (strokeId: string) => {
+      setRoom((prev) =>
+        prev
+          ? { ...prev, whiteboardStrokes: prev.whiteboardStrokes.filter((s) => s.id !== strokeId) }
+          : prev,
+      );
+      sendRaw({ type: 'whiteboard:stroke-remove', strokeId });
+    },
+    [sendRaw],
+  );
+
+  const clearWhiteboard = useCallback(
+    (pageIndex?: number) => {
+      setRoom((prev) => {
+        if (!prev) return prev;
+        if (typeof pageIndex === 'number') {
+          return {
+            ...prev,
+            whiteboardStrokes: prev.whiteboardStrokes.filter(
+              (s) => (s.pageIndex ?? 0) !== pageIndex,
+            ),
+          };
+        }
+        return { ...prev, whiteboardStrokes: [] };
+      });
+      sendRaw({ type: 'whiteboard:clear', pageIndex });
+    },
+    [sendRaw],
+  );
+
+  const changeWhiteboardPage = useCallback(
+    (action: 'add' | 'delete' | 'set', page?: number) => {
+      setRoom((prev) => {
+        if (!prev) return prev;
+        let pageCount = Math.max(1, prev.whiteboardPageCount ?? 1);
+        let nextPage = Math.max(0, Math.min(pageCount - 1, prev.whiteboardPage ?? 0));
+        let strokes = prev.whiteboardStrokes;
+        if (action === 'add' && pageCount < 20) {
+          pageCount += 1;
+          nextPage = pageCount - 1;
+        } else if (action === 'delete' && pageCount > 1) {
+          const removeIdx = nextPage;
+          strokes = strokes
+            .filter((s) => (s.pageIndex ?? 0) !== removeIdx)
+            .map((s) => {
+              const pIdx = s.pageIndex ?? 0;
+              return pIdx > removeIdx ? { ...s, pageIndex: pIdx - 1 } : s;
+            });
+          pageCount -= 1;
+          nextPage = Math.min(nextPage, pageCount - 1);
+        } else if (typeof page === 'number') {
+          nextPage = Math.max(0, Math.min(pageCount - 1, Math.floor(page)));
+        }
+        return {
+          ...prev,
+          whiteboardPage: nextPage,
+          whiteboardPageCount: pageCount,
+          whiteboardStrokes: strokes,
+        };
+      });
+      sendRaw({ type: 'whiteboard:page', action, page });
+    },
+    [sendRaw],
+  );
+
+  const setWhiteboardTemplate = useCallback(
+    (template: WhiteboardTemplate) => {
+      setRoom((prev) => (prev ? { ...prev, whiteboardTemplate: template } : prev));
+      sendRaw({ type: 'whiteboard:template', template });
+    },
+    [sendRaw],
+  );
+
+  const setWhiteboardPermission = useCallback(
+    (allowStudents: boolean) => {
+      setRoom((prev) => (prev ? { ...prev, whiteboardAllowStudents: allowStudents } : prev));
+      sendRaw({ type: 'whiteboard:permission', allowStudents });
+    },
+    [sendRaw],
+  );
+
+  const sendWhiteboardLaser = useCallback(
+    (x: number, y: number, active: boolean) => {
+      sendRaw({ type: 'whiteboard:laser', x, y, active });
+    },
+    [sendRaw],
+  );
 
   const muteAll = useCallback(() => sendRaw({ type: 'host:mute-all' }), [sendRaw]);
   const grantMic = useCallback((targetId: string) => sendRaw({ type: 'host:grant-mic', targetId }), [sendRaw]);
@@ -755,6 +986,7 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
     connected,
     room,
     reactions,
+    laserCursors,
     remoteStreams,
     errorMessage,
     connectAndJoin,
@@ -771,7 +1003,12 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
     toggleQuestionAnswered,
     toggleWhiteboard,
     sendWhiteboardStroke,
+    removeWhiteboardStroke,
     clearWhiteboard,
+    changeWhiteboardPage,
+    setWhiteboardTemplate,
+    setWhiteboardPermission,
+    sendWhiteboardLaser,
     muteAll,
     grantMic,
     revokeMic,

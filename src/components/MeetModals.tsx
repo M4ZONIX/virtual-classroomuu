@@ -41,60 +41,72 @@ export const LayoutModal: React.FC<LayoutModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={onClose}
         >
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="layout-modal-title"
-            initial={{ opacity: 0, scale: 0.96, y: 20 }}
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 16 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-[#1e1f20] text-[#e3e3e3] border border-white/10 shadow-2xl overflow-hidden"
           >
-            <div>
+            <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-4 border-b border-white/10">
               <div>
-                <h3 id="layout-modal-title">
-                  تغییر چیدمان صفحه
+                <h3 id="layout-modal-title" className="text-lg font-medium text-white">
+                  تنظیم نما
                 </h3>
-                <p>
-                  انتخاب نحوه نمایش ۱۰+ شرکت‌کننده در کلاس
+                <p className="text-xs text-[#c4c7c5] mt-1">
+                  نحوه نمایش شرکت‌کنندگان در صفحه کلاس
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="بستن"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#c4c7c5] hover:bg-white/10 cursor-pointer"
               >
-                <X />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div>
-              <div>
-                {modes.map((m) => (
-                  <label
-                    key={m.id}
-                  >
-                    <input
-                      type="radio"
-                      name="layout-mode"
-                      checked={layoutMode === m.id}
-                      onChange={() => onChangeLayout(m.id)}
-                    />
-                    <div>
-                      <p>{m.title}</p>
-                      <p>{m.desc}</p>
-                    </div>
-                  </label>
-                ))}
+            <div className="p-6 space-y-5">
+              <div className="space-y-2">
+                {modes.map((m) => {
+                  const active = layoutMode === m.id;
+                  return (
+                    <label
+                      key={m.id}
+                      className={`flex items-start gap-3 p-3.5 rounded-2xl cursor-pointer transition-colors ${
+                        active ? 'bg-[#004a77]/45 ring-1 ring-[#a8c7fa]' : 'bg-[#28292a] hover:bg-[#333537]'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="layout-mode"
+                        checked={active}
+                        onChange={() => onChangeLayout(m.id)}
+                        className="mt-1 accent-[#a8c7fa]"
+                      />
+                      <div>
+                        <p className="text-sm font-medium text-white">{m.title}</p>
+                        <p className="text-xs text-[#c4c7c5] mt-0.5">{m.desc}</p>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
 
-              <div>
-                <div>
-                  <label htmlFor="max-tiles-slider">
+              <div className="rounded-2xl bg-[#28292a] p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <label htmlFor="max-tiles-slider" className="text-[#e3e3e3] font-medium">
                     حداکثر کاشی‌ها در هر صفحه
                   </label>
-                  <span>
+                  <span className="text-[#a8c7fa] font-medium tabular-nums">
                     {toPersianDigits(maxTiles)} نفر
                   </span>
                 </div>
@@ -106,8 +118,9 @@ export const LayoutModal: React.FC<LayoutModalProps> = ({
                   step={1}
                   value={stepIndex}
                   onChange={(e) => onChangeMaxTiles(TILE_STEPS[Number(e.target.value)] ?? 16)}
+                  className="w-full accent-[#a8c7fa] cursor-pointer"
                 />
-                <div>
+                <div className="flex items-center justify-between text-[11px] text-[#8e918f] tabular-nums">
                   {TILE_STEPS.map((val) => (
                     <span key={val}>{toPersianDigits(val)}</span>
                   ))}
@@ -169,155 +182,174 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={onClose}
         >
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="settings-modal-title"
-            initial={{ opacity: 0, scale: 0.96, y: 20 }}
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 16 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-3xl bg-[#1e1f20] text-[#e3e3e3] border border-white/10 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
           >
-            <div>
-              <h3 id="settings-modal-title">
-                تنظیمات صدا، تصویر و افکت‌های صوتی
+            <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-white/10 shrink-0">
+              <h3 id="settings-modal-title" className="text-lg font-medium text-white">
+                تنظیمات
               </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="بستن تنظیمات"
-          >
-            <X />
-          </button>
-        </div>
-
-        <div>
-          {/* Sound Effects Section */}
-          <section>
-            <div>
-              <div>
-                <Volume2 />
-                <span>افکت‌های صوتی کلاس مجازی</span>
-              </div>
-              <input
-                type="checkbox"
-                aria-label="فعال بودن افکت‌های صوتی"
-                checked={soundsOn}
-                onChange={(e) => handleToggleSounds(e.target.checked)}
-              />
-            </div>
-
-            <div>
-              <div>
-                <span>بلندی صدای افکت‌ها</span>
-                <span>{toPersianDigits(Math.round(volume * 100))}٪</span>
-              </div>
-              <input
-                type="range"
-                aria-label="بلندی صدای افکت‌ها"
-                min={0}
-                max={1}
-                step={0.05}
-                value={volume}
-                onChange={(e) => handleVolumeChange(Number(e.target.value))}
-              />
-            </div>
-
-            <div>
-              <p>پیش‌نمایش و تست افکت‌های صوتی:</p>
-              <div>
-                {(
-                  [
-                    ['join', 'ورود به کلاس'],
-                    ['leave', 'خروج'],
-                    ['micOn', 'روشن شدن صدا'],
-                    ['handRaise', 'بلند کردن دست'],
-                    ['micGranted', 'اجازه صحبت'],
-                    ['chat', 'پیام چت'],
-                    ['reaction', 'واکنش'],
-                  ] as const
-                ).map(([soundKey, label]) => (
-                  <button
-                    key={soundKey}
-                    type="button"
-                    onClick={() => meetSounds.play(soundKey)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* Devices */}
-          <div>
-            <div>
-              <label htmlFor="select-mic-device">
-                میکروفون
-              </label>
-              <select
-                id="select-mic-device"
-                value={selectedAudioInput}
-                onChange={(e) => onSelectAudioInput(e.target.value)}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="بستن تنظیمات"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#c4c7c5] hover:bg-white/10 cursor-pointer"
               >
-                {audioInputs.length === 0 ? (
-                  <option value="">میکروفون پیش‌فرض سیستم</option>
-                ) : (
-                  audioInputs.map((d, idx) => (
-                    <option key={d.deviceId || idx} value={d.deviceId}>
-                      {d.label || `میکروفون ${toPersianDigits(idx + 1)}`}
-                    </option>
-                  ))
-                )}
-              </select>
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            <div>
-              <label htmlFor="select-cam-device">
-                دوربین
-              </label>
-              <select
-                id="select-cam-device"
-                value={selectedVideoInput}
-                onChange={(e) => onSelectVideoInput(e.target.value)}
-              >
-                {videoInputs.length === 0 ? (
-                  <option value="">دوربین پیش‌فرض سیستم</option>
-                ) : (
-                  videoInputs.map((d, idx) => (
-                    <option key={d.deviceId || idx} value={d.deviceId}>
-                      {d.label || `دوربین ${toPersianDigits(idx + 1)}`}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-
-            <div>
-              <span>
-                جلوه پس‌زمینه دوربین
-              </span>
-              <div>
-                {(
-                  [
-                    ['none', 'بدون افکت'],
-                    ['blur-light', 'محو ملایم'],
-                    ['blur-strong', 'محو قوی'],
-                  ] as const
-                ).map(([eff, label]) => (
+            <div className="p-6 space-y-5 overflow-y-auto meet-scroll">
+              {/* Sound Effects */}
+              <section className="rounded-2xl bg-[#28292a] p-4 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-sm font-medium text-white">
+                    <Volume2 className="w-4 h-4 text-[#a8c7fa]" />
+                    <span>افکت‌های صوتی کلاس</span>
+                  </div>
                   <button
-                    key={eff}
                     type="button"
-                    onClick={() => onChangeBgEffect(eff)}
+                    role="switch"
+                    aria-checked={soundsOn}
+                    aria-label="فعال بودن افکت‌های صوتی"
+                    data-checked={soundsOn}
+                    onClick={() => handleToggleSounds(!soundsOn)}
+                    className="meet-switch"
                   >
-                    {label}
+                    <span className="meet-switch-thumb" />
                   </button>
-                ))}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs text-[#c4c7c5]">
+                    <span>بلندی صدا</span>
+                    <span className="tabular-nums text-white">{toPersianDigits(Math.round(volume * 100))}٪</span>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="بلندی صدای افکت‌ها"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={volume}
+                    onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                    className="w-full accent-[#a8c7fa] cursor-pointer"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs text-[#c4c7c5]">پیش‌نمایش صداها:</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ['join', 'ورود'],
+                        ['leave', 'خروج'],
+                        ['micOn', 'میکروفون'],
+                        ['handRaise', 'دست بالا'],
+                        ['micGranted', 'اجازه صحبت'],
+                        ['chat', 'پیام چت'],
+                        ['reaction', 'واکنش'],
+                      ] as const
+                    ).map(([soundKey, label]) => (
+                      <button
+                        key={soundKey}
+                        type="button"
+                        onClick={() => meetSounds.play(soundKey)}
+                        className="px-3 py-1.5 rounded-full bg-[#333537] hover:bg-[#3c4043] text-xs text-[#e3e3e3] transition-colors cursor-pointer"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* Devices */}
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="select-mic-device" className="block text-xs font-medium text-[#c4c7c5] mb-1.5">
+                    میکروفون
+                  </label>
+                  <select
+                    id="select-mic-device"
+                    value={selectedAudioInput}
+                    onChange={(e) => onSelectAudioInput(e.target.value)}
+                    className="w-full rounded-xl bg-[#28292a] border border-white/10 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#a8c7fa]"
+                  >
+                    {audioInputs.length === 0 ? (
+                      <option value="">میکروفون پیش‌فرض سیستم</option>
+                    ) : (
+                      audioInputs.map((d, idx) => (
+                        <option key={d.deviceId || idx} value={d.deviceId}>
+                          {d.label || `میکروفون ${toPersianDigits(idx + 1)}`}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="select-cam-device" className="block text-xs font-medium text-[#c4c7c5] mb-1.5">
+                    دوربین
+                  </label>
+                  <select
+                    id="select-cam-device"
+                    value={selectedVideoInput}
+                    onChange={(e) => onSelectVideoInput(e.target.value)}
+                    className="w-full rounded-xl bg-[#28292a] border border-white/10 px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#a8c7fa]"
+                  >
+                    {videoInputs.length === 0 ? (
+                      <option value="">دوربین پیش‌فرض سیستم</option>
+                    ) : (
+                      videoInputs.map((d, idx) => (
+                        <option key={d.deviceId || idx} value={d.deviceId}>
+                          {d.label || `دوربین ${toPersianDigits(idx + 1)}`}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-medium text-[#c4c7c5] mb-2">
+                    پس‌زمینه سریع دوربین
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        ['none', 'بدون افکت'],
+                        ['blur-light', 'محو ملایم'],
+                        ['blur-strong', 'محو قوی'],
+                      ] as const
+                    ).map(([eff, label]) => (
+                      <button
+                        key={eff}
+                        type="button"
+                        onClick={() => onChangeBgEffect(eff)}
+                        className={`py-2 px-3 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                          bgEffect === eff
+                            ? 'bg-[#a8c7fa] text-[#062e6f]'
+                            : 'bg-[#28292a] hover:bg-[#333537] text-[#e3e3e3]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
           </motion.div>
         </motion.div>
       )}

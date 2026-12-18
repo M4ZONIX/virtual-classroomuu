@@ -2,7 +2,7 @@ export type ParticipantRole = 'host' | 'student';
 
 export type LayoutMode = 'auto' | 'tiled' | 'spotlight' | 'sidebar';
 
-export type SidebarTab = 'none' | 'details' | 'people' | 'chat' | 'activities';
+export type SidebarTab = 'none' | 'details' | 'people' | 'chat' | 'activities' | 'effects';
 
 export type BackgroundEffect =
   | 'none'
@@ -10,6 +10,7 @@ export type BackgroundEffect =
   | 'blur-strong'
   | 'classroom'
   | 'library'
+  | 'studio'
   | 'aurora'
   | 'sunset';
 
@@ -79,13 +80,39 @@ export interface WhiteboardPoint {
   y: number;
 }
 
+export type WhiteboardTool =
+  | 'pen'
+  | 'highlighter'
+  | 'eraser'
+  | 'line'
+  | 'arrow'
+  | 'rect'
+  | 'ellipse'
+  | 'text'
+  | 'sticky';
+
+export type WhiteboardTemplate = 'blank' | 'dots' | 'grid' | 'lined' | 'coordinate' | 'dark';
+
 export interface WhiteboardStroke {
   id: string;
   authorId: string;
   color: string;
   width: number;
-  tool: 'pen' | 'highlighter' | 'eraser';
+  tool: WhiteboardTool;
   points: WhiteboardPoint[];
+  pageIndex?: number;
+  text?: string;
+  fillColor?: string;
+  fontSize?: number;
+}
+
+export interface WhiteboardLaserCursor {
+  participantId: string;
+  name: string;
+  x: number;
+  y: number;
+  active: boolean;
+  updatedAt: number;
 }
 
 export interface RoomSettings {
@@ -105,6 +132,10 @@ export interface RoomSnapshot {
   questions: QuestionItem[];
   whiteboardStrokes: WhiteboardStroke[];
   whiteboardActive: boolean;
+  whiteboardPage?: number;
+  whiteboardPageCount?: number;
+  whiteboardTemplate?: WhiteboardTemplate;
+  whiteboardAllowStudents?: boolean;
   settings: RoomSettings;
   createdAt: number;
 }

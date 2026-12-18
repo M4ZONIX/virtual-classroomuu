@@ -1,4 +1,5 @@
 import type { BackgroundEffect, VisualEffectsConfig } from '../shared/types.ts';
+import { BACKGROUND_IMAGES } from './backgrounds.ts';
 
 /**
  * پردازش واقعی تصویر دوربین: جداسازی فرد از پس‌زمینه (MediaPipe)، محو پس‌زمینه،
@@ -88,48 +89,63 @@ function makeParticle(kind: string, w: number, h: number, scatter: boolean): Par
   return p;
 }
 
+const bgImageCache = new Map<string, HTMLImageElement>();
+
+function getLoadedBgImage(url: string): HTMLImageElement | null {
+  let img = bgImageCache.get(url);
+  if (!img) {
+    img = new Image();
+    img.src = url;
+    bgImageCache.set(url, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+function drawImageCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number) {
+  const ir = img.naturalWidth / img.naturalHeight;
+  const cr = w / h;
+  let dw = w;
+  let dh = h;
+  let dx = 0;
+  let dy = 0;
+  if (ir > cr) {
+    dh = h;
+    dw = h * ir;
+    dx = (w - dw) / 2;
+  } else {
+    dw = w;
+    dh = w / ir;
+    dy = (h - dh) / 2;
+  }
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
 function drawVirtualBackground(ctx: CanvasRenderingContext2D, bg: BackgroundEffect, w: number, h: number, t: number) {
+  const imgUrl = BACKGROUND_IMAGES[bg];
+  if (imgUrl) {
+    const img = getLoadedBgImage(imgUrl);
+    if (img) {
+      drawImageCover(ctx, img, w, h);
+      return;
+    }
+  }
+
   if (bg === 'classroom') {
     const g = ctx.createLinearGradient(0, 0, w, h);
     g.addColorStop(0, '#1b3a4b'); g.addColorStop(0.5, '#243b55'); g.addColorStop(1, '#141e30');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    // تخته‌ی کلاس
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
     ctx.fillRect(w * 0.12, h * 0.12, w * 0.5, h * 0.34);
     ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = Math.max(2, w * 0.004);
     ctx.strokeRect(w * 0.12, h * 0.12, w * 0.5, h * 0.34);
-    // پنجره‌ی نورگیر
-    const win = ctx.createLinearGradient(w * 0.74, 0, w * 0.94, h * 0.5);
-    win.addColorStop(0, 'rgba(180,220,255,0.30)'); win.addColorStop(1, 'rgba(180,220,255,0.06)');
-    ctx.fillStyle = win; ctx.fillRect(w * 0.74, h * 0.1, w * 0.2, h * 0.38);
-    ctx.fillStyle = 'rgba(255,255,255,0.10)';
-    ctx.fillRect(w * 0.84 - 1, h * 0.1, 2, h * 0.38);
-    ctx.fillRect(w * 0.74, h * 0.29 - 1, w * 0.2, 2);
-    // کف
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, h * 0.84, w, h * 0.16);
   } else if (bg === 'library') {
     const g = ctx.createLinearGradient(0, 0, w, h);
     g.addColorStop(0, '#3b2618'); g.addColorStop(0.55, '#2b1e16'); g.addColorStop(1, '#1a1412');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    const colors = ['#7a3b2e', '#a0662f', '#4f5d3a', '#3d4f6b', '#8a6d3b', '#5b3a52'];
-    for (let shelf = 0; shelf < 3; shelf++) {
-      const y0 = h * (0.08 + shelf * 0.3);
-      const sh = h * 0.24;
-      let x = w * 0.02; let i = shelf * 7;
-      while (x < w * 0.98) {
-        const bw = w * (0.012 + ((i * 37) % 10) * 0.0016);
-        const bh = sh * (0.62 + ((i * 53) % 10) * 0.035);
-        ctx.fillStyle = colors[i % colors.length];
-        ctx.globalAlpha = 0.75;
-        ctx.fillRect(x, y0 + sh - bh, bw, bh);
-        x += bw + w * 0.002; i++;
-      }
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#120d0a'; ctx.fillRect(0, y0 + sh, w, h * 0.012);
-    }
-    const warm = ctx.createRadialGradient(w * 0.75, h * 0.2, 0, w * 0.75, h * 0.2, w * 0.6);
-    warm.addColorStop(0, 'rgba(251,188,4,0.28)'); warm.addColorStop(1, 'rgba(251,188,4,0)');
-    ctx.fillStyle = warm; ctx.fillRect(0, 0, w, h);
+  } else if (bg === 'studio') {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#e5e0d8'); g.addColorStop(1, '#c8bfb2');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   } else if (bg === 'aurora') {
     ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
     const bands = [['#1e3a8a', 0.0], ['#0d9488', 2.1], ['#312e81', 4.2]] as const;
@@ -339,7 +355,9 @@ export function createEffectsPipeline(
       compose(null);
     }
     const elapsed = performance.now() - started;
-    timer = window.setTimeout(tick, Math.max(0, 1000 / 30 - elapsed));
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const targetFrameMs = isMobile ? 1000 / 20 : 1000 / 24;
+    timer = window.setTimeout(tick, Math.max(0, targetFrameMs - elapsed));
   };
 
   // بارگذاری مدل فقط وقتی لازم شود
@@ -362,7 +380,8 @@ export function createEffectsPipeline(
   const probe = window.setInterval(ensureSegmenter, 500);
   tick();
 
-  const out = canvas.captureStream(30);
+  const isMobileCapture = typeof window !== 'undefined' && window.innerWidth < 768;
+  const out = canvas.captureStream(isMobileCapture ? 20 : 24);
   const stream = new MediaStream([...out.getVideoTracks(), ...source.getAudioTracks()]);
 
   return {

@@ -295,19 +295,131 @@ export async function processRoomMessage(
     }
 
     if (type === 'whiteboard:stroke') {
-      if (actor.role !== 'host') return;
+      const canDraw = actor.role === 'host' || Boolean(room.whiteboardAllowStudents);
+      if (!canDraw) return;
       const stroke = msg.stroke as WhiteboardStroke | undefined;
-      if (!stroke?.id || !Array.isArray(stroke.points) || !addWhiteboardStroke(room, stroke)) return;
+      if (!stroke?.id || !Array.isArray(stroke.points)) return;
+      const cleanStroke: WhiteboardStroke = {
+        ...stroke,
+        authorId: actor.id,
+        pageIndex:
+          typeof stroke.pageIndex === 'number' && stroke.pageIndex >= 0
+            ? Math.floor(stroke.pageIndex)
+            : room.whiteboardPage ?? 0,
+      };
+      if (!addWhiteboardStroke(room, cleanStroke)) return;
       await saveRoom(room);
-      await broadcast({ type: 'whiteboard:stroke-added', stroke }, null, actor.id);
+      await broadcast({ type: 'whiteboard:stroke-added', stroke: cleanStroke }, null, actor.id);
+      return;
+    }
+
+    if (type === 'whiteboard:stroke-remove') {
+      const strokeId = text(msg.strokeId);
+      const idx = room.whiteboardStrokes.findIndex((s) => s.id === strokeId);
+      if (idx === -1) return;
+      const target = room.whiteboardStrokes[idx];
+      if (actor.role !== 'host' && (!room.whiteboardAllowStudents || target.authorId !== actor.id)) {
+        return;
+      }
+      room.whiteboardStrokes.splice(idx, 1);
+      await saveRoom(room);
+      await broadcast({ type: 'whiteboard:stroke-removed', strokeId });
       return;
     }
 
     if (type === 'whiteboard:clear') {
       if (actor.role !== 'host') return;
-      room.whiteboardStrokes = [];
+      if (typeof msg.pageIndex === 'number') {
+        const pageIdx = Math.floor(msg.pageIndex);
+        room.whiteboardStrokes = room.whiteboardStrokes.filter(
+          (s) => (s.pageIndex ?? 0) !== pageIdx,
+        );
+        await saveRoom(room);
+        await broadcast({ type: 'whiteboard:cleared', pageIndex: pageIdx });
+      } else {
+        room.whiteboardStrokes = [];
+        await saveRoom(room);
+        await broadcast({ type: 'whiteboard:cleared' });
+      }
+      return;
+    }
+
+    if (type === 'whiteboard:page') {
+      if (actor.role !== 'host') return;
+      const action = text(msg.action) || 'set';
+      let pageCount = Math.max(1, room.whiteboardPageCount ?? 1);
+      let page = Math.max(0, Math.min(pageCount - 1, room.whiteboardPage ?? 0));
+      if (action === 'add' && pageCount < 20) {
+        pageCount += 1;
+        page = pageCount - 1;
+      } else if (action === 'delete' && pageCount > 1) {
+        const removeIdx = page;
+        room.whiteboardStrokes = room.whiteboardStrokes
+          .filter((s) => (s.pageIndex ?? 0) !== removeIdx)
+          .map((s) => {
+            const pIdx = s.pageIndex ?? 0;
+            return pIdx > removeIdx ? { ...s, pageIndex: pIdx - 1 } : s;
+          });
+        pageCount -= 1;
+        page = Math.min(page, pageCount - 1);
+        room.whiteboardPageCount = pageCount;
+        room.whiteboardPage = page;
+        await saveRoom(room);
+        await broadcast({
+          type: 'whiteboard:state',
+          page,
+          pageCount,
+          strokes: room.whiteboardStrokes,
+        });
+        return;
+      } else if (typeof msg.page === 'number') {
+        page = Math.max(0, Math.min(pageCount - 1, Math.floor(msg.page)));
+      }
+      room.whiteboardPageCount = pageCount;
+      room.whiteboardPage = page;
       await saveRoom(room);
-      await broadcast({ type: 'whiteboard:cleared' });
+      await broadcast({ type: 'whiteboard:page-updated', page, pageCount });
+      return;
+    }
+
+    if (type === 'whiteboard:template') {
+      if (actor.role !== 'host') return;
+      const allowed = ['blank', 'dots', 'grid', 'lined', 'coordinate', 'dark'];
+      const nextTemplate = text(msg.template) || 'dots';
+      if (!allowed.includes(nextTemplate)) return;
+      room.whiteboardTemplate = nextTemplate as typeof room.whiteboardTemplate;
+      await saveRoom(room);
+      await broadcast({ type: 'whiteboard:template-updated', template: nextTemplate });
+      return;
+    }
+
+    if (type === 'whiteboard:permission') {
+      if (actor.role !== 'host') return;
+      room.whiteboardAllowStudents = Boolean(msg.allowStudents);
+      await saveRoom(room);
+      await broadcast({
+        type: 'whiteboard:permission-updated',
+        allowStudents: room.whiteboardAllowStudents,
+      });
+      return;
+    }
+
+    if (type === 'whiteboard:laser') {
+      const canLaser = actor.role === 'host' || Boolean(room.whiteboardAllowStudents);
+      if (!canLaser) return;
+      await broadcast(
+        {
+          type: 'whiteboard:laser-moved',
+          participantId: actor.id,
+          name: actor.name,
+          x: Math.max(0, Math.min(1, Number(msg.x) || 0)),
+          y: Math.max(0, Math.min(1, Number(msg.y) || 0)),
+          active: Boolean(msg.active),
+          updatedAt: Date.now(),
+        },
+        null,
+        actor.id,
+      );
       return;
     }
 

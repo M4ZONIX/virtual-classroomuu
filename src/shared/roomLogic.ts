@@ -88,6 +88,10 @@ export function createInitialRoom(roomId: string, title = 'کلاس مجازی')
     questions: [],
     whiteboardStrokes: [],
     whiteboardActive: false,
+    whiteboardPage: 0,
+    whiteboardPageCount: 1,
+    whiteboardTemplate: 'dots',
+    whiteboardAllowStudents: false,
     settings: defaultSettings,
     createdAt: now,
   };
@@ -228,7 +232,7 @@ export function addWhiteboardStroke(room: RoomSnapshot, stroke: WhiteboardStroke
     return false;
   }
   room.whiteboardStrokes.push(stroke);
-  if (room.whiteboardStrokes.length > 600) {
+  if (room.whiteboardStrokes.length > 1500) {
     room.whiteboardStrokes.shift();
   }
   return true;
