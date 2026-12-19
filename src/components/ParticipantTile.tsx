@@ -79,15 +79,11 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
   onHostRemove,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [cameraResolution, setCameraResolution] = useState<{ width: number; height: number } | null>(
     null,
   );
   const hasLiveVideoTrack = Boolean(
     stream?.getVideoTracks().some((t) => t.readyState === 'live'),
-  );
-  const hasLiveAudioTrack = Boolean(
-    stream?.getAudioTracks().some((t) => t.readyState === 'live'),
   );
   const showVideo = Boolean(hasLiveVideoTrack && (participant.camOn || participant.isPresenting));
 
@@ -109,19 +105,6 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
       setCameraResolution(null);
     }
   }, [showVideo, stream]);
-
-  useEffect(() => {
-    const el = audioRef.current;
-    if (!el) return;
-    if (!isLocal && !showVideo && hasLiveAudioTrack && stream) {
-      if (el.srcObject !== stream) {
-        el.srcObject = stream;
-      }
-      void el.play().catch(() => {});
-    } else {
-      el.srcObject = null;
-    }
-  }, [isLocal, showVideo, hasLiveAudioTrack, stream]);
 
   const syncVideoDimensions = () => {
     const el = videoRef.current;
@@ -183,16 +166,13 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
         {/* Visual Effects Animated Layer when avatar is shown */}
         {cssEffects && <VisualEffectsOverlay effects={cssEffects} compact={compact || isPip} />}
 
-        {/* Hidden audio element so remote mic audio plays even when camera is off */}
-        {!isLocal && !showVideo && <audio ref={audioRef} autoPlay playsInline className="hidden" />}
-
-        {/* Video or Exact Google Meet Concentric Avatar Stage */}
+        {/* Video or Exact Google Meet Concentric Avatar Stage (audio is handled exclusively by RemoteAudioHub) */}
         {showVideo ? (
           <video
             ref={videoRef}
             autoPlay
             playsInline
-            muted={isLocal}
+            muted
             onLoadedMetadata={syncVideoDimensions}
             onResize={syncVideoDimensions}
             className={`w-full h-full block object-contain bg-[#131314] ${

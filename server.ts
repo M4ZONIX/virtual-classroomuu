@@ -140,7 +140,15 @@ async function startServer(): Promise<void> {
     const stunUrls = split(process.env.STUN_URLS);
     const turnUrls = split(process.env.TURN_URLS);
     const iceServers: Array<{ urls: string[]; username?: string; credential?: string }> = [
-      { urls: stunUrls.length ? stunUrls : ['stun:stun.cloudflare.com:3478'] },
+      {
+        urls: stunUrls.length
+          ? stunUrls
+          : [
+              'stun:stun.cloudflare.com:3478',
+              'stun:stun.l.google.com:19302',
+              'stun:stun1.l.google.com:19302',
+            ],
+      },
     ];
     if (turnUrls.length && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
       iceServers.push({

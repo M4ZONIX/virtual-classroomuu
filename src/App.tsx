@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import type { ParticipantRole, VisualEffectsConfig } from './shared/types.ts';
 import {
@@ -100,6 +100,7 @@ export default function App() {
   const screenStreamRef = useRef<MediaStream | null>(null);
   const audioRequestRef = useRef(0);
   const videoRequestRef = useRef(0);
+  const pendingMicRef = useRef(false);
   const micOnRef = useRef(micOn);
   const camOnRef = useRef(camOn);
 
@@ -268,6 +269,9 @@ export default function App() {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       ctx = new AudioCtx();
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
       const audioOnlyStream = new MediaStream(audioTracks);
       const source = ctx.createMediaStreamSource(audioOnlyStream);
       const analyser = ctx.createAnalyser();
@@ -311,8 +315,18 @@ export default function App() {
   // تصویر دوربین بعد از اعمال افکت‌های واقعی (محو/پس‌زمینه/فیلتر/انیمیشن)
   const effectsStream = useEffectsStream(localStream, visualEffects, camOn, showToast);
 
+  // ALWAYS preserve live microphone audio tracks even while screen sharing (screenStream has audio: false)!
+  const outboundStream = useMemo(() => {
+    if (!screenStream) return effectsStream;
+    const screenVideoTracks = screenStream.getVideoTracks().filter((t) => t.readyState === 'live');
+    const micAudioTracks = localStream?.getAudioTracks().filter((t) => t.readyState === 'live') ?? [];
+    const screenAudioTracks = screenStream.getAudioTracks().filter((t) => t.readyState === 'live');
+    const combinedAudio = micAudioTracks.length > 0 ? micAudioTracks : screenAudioTracks;
+    return new MediaStream([...screenVideoTracks, ...combinedAudio]);
+  }, [screenStream, effectsStream, localStream]);
+
   const socket = useClassroomSocket({
-    localStream: screenStream ?? effectsStream,
+    localStream: outboundStream,
     onForceMuted: (byHostName) => {
       setMicOn(false);
       localStreamRef.current?.getAudioTracks().forEach((t) => {
@@ -402,9 +416,11 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (screen !== 'room' || !socket.room) return;
+    if (screen !== 'room' || !socket.room || pendingMicRef.current) return;
     const me = socket.room.participants.find((p) => p.id === participantId);
-    if (me && !me.micOn && micOnRef.current) {
+    // Only auto-mute if the server explicitly forbids this participant from speaking right now
+    if (me && !canParticipantToggleMic(socket.room, me) && micOnRef.current) {
+      micOnRef.current = false;
       setMicOn(false);
       localStreamRef.current?.getAudioTracks().forEach((t) => {
         t.enabled = false;
@@ -423,23 +439,30 @@ export default function App() {
       }
     }
     meetSounds.play(next ? 'micOn' : 'micOff');
+    pendingMicRef.current = true;
     micOnRef.current = next;
     setMicOn(next);
 
-    const existingAudio = localStreamRef.current?.getAudioTracks().find((t) => t.readyState === 'live');
-    if (next && !existingAudio) {
-      const ok = await acquireAudioTrack();
-      if (!ok) {
-        micOnRef.current = false;
-        setMicOn(false);
-        return;
+    try {
+      const existingAudio = localStreamRef.current?.getAudioTracks().find((t) => t.readyState === 'live');
+      if (next && !existingAudio) {
+        const ok = await acquireAudioTrack();
+        if (!ok) {
+          micOnRef.current = false;
+          setMicOn(false);
+          return;
+        }
+      } else if (existingAudio) {
+        existingAudio.enabled = next;
       }
-    } else if (existingAudio) {
-      existingAudio.enabled = next;
-    }
 
-    if (screen === 'room') {
-      socket.updateSelf({ micOn: next, isSpeaking: next ? undefined : false });
+      if (screen === 'room') {
+        socket.updateSelf({ micOn: next, isSpeaking: next ? undefined : false });
+      }
+    } finally {
+      window.setTimeout(() => {
+        pendingMicRef.current = false;
+      }, 600);
     }
   };
 

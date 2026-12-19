@@ -32,6 +32,7 @@ import { ParticipantTile } from './ParticipantTile.tsx';
 import { ClassroomSidebars } from './ClassroomSidebars.tsx';
 import { WhiteboardStage } from './WhiteboardStage.tsx';
 import { LayoutModal } from './MeetModals.tsx';
+import { RemoteAudioHub } from './RemoteAudioHub.tsx';
 import {
   ActivitiesIcon,
   CallEndIcon,
@@ -342,6 +343,9 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
       data-testid="meet-room"
       className="h-dvh w-screen bg-[#131314] text-[#e3e3e3] flex flex-col overflow-hidden select-none"
     >
+      {/* Permanent audio hub for all remote peers (decoupled from camera/whiteboard/pagination) */}
+      <RemoteAudioHub remoteStreams={remoteStreams} />
+
       {/* Top Bar — Exact Google Meet Dark Layout (Screenshots 1–5) */}
       <header className="min-h-14 pt-[env(safe-area-inset-top)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 shrink-0 z-20">
         {/* Start Zone: Clock | Code + Info Icon */}
