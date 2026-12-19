@@ -3,6 +3,8 @@ import { Volume2 } from 'lucide-react';
 
 interface RemoteAudioHubProps {
   remoteStreams: Record<string, MediaStream>;
+  relayAudioBlocked?: boolean;
+  onUnlockRelayAudio?: () => void;
 }
 
 interface RemoteAudioItemProps {
@@ -81,9 +83,14 @@ const RemoteAudioItem: React.FC<RemoteAudioItemProps> = ({
 /**
  * پخش‌کننده دائمی و متمرکز صدای تمام شرکت‌کنندگان (مستقل از دوربین، تخته سفید، اسپاتلایت و صفحه‌بندی)
  */
-export const RemoteAudioHub: React.FC<RemoteAudioHubProps> = ({ remoteStreams }) => {
+export const RemoteAudioHub: React.FC<RemoteAudioHubProps> = ({
+  remoteStreams,
+  relayAudioBlocked = false,
+  onUnlockRelayAudio,
+}) => {
   const elementsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const showBanner = autoplayBlocked || relayAudioBlocked;
 
   const registerElement = useCallback((peerId: string, el: HTMLAudioElement | null) => {
     if (el) elementsRef.current.set(peerId, el);
@@ -95,6 +102,7 @@ export const RemoteAudioHub: React.FC<RemoteAudioHubProps> = ({ remoteStreams })
   }, []);
 
   const unlockAllAudio = useCallback(() => {
+    onUnlockRelayAudio?.();
     const attempts: Array<Promise<void>> = [];
     for (const el of elementsRef.current.values()) {
       if (!el.srcObject) continue;
@@ -113,11 +121,11 @@ export const RemoteAudioHub: React.FC<RemoteAudioHubProps> = ({ remoteStreams })
       const anyBlocked = results.some((r) => r.status === 'rejected');
       setAutoplayBlocked(anyBlocked);
     });
-  }, []);
+  }, [onUnlockRelayAudio]);
 
   // Automatically retry playing blocked remote audio on the user's next tap/click/key anywhere
   useEffect(() => {
-    if (!autoplayBlocked) return;
+    if (!showBanner) return;
     const unlock = () => unlockAllAudio();
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
@@ -125,13 +133,13 @@ export const RemoteAudioHub: React.FC<RemoteAudioHubProps> = ({ remoteStreams })
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [autoplayBlocked, unlockAllAudio]);
+  }, [showBanner, unlockAllAudio]);
 
   const entries = Object.entries(remoteStreams);
 
   return (
     <>
-      <div aria-hidden="true" className="hidden">
+      <div aria-hidden="true" className="fixed bottom-0 left-0 w-px h-px overflow-hidden opacity-0 pointer-events-none">
         {entries.map(([peerId, stream]) => (
           <RemoteAudioItem
             key={peerId}
@@ -143,7 +151,7 @@ export const RemoteAudioHub: React.FC<RemoteAudioHubProps> = ({ remoteStreams })
         ))}
       </div>
 
-      {autoplayBlocked && (
+      {showBanner && (
         <button
           type="button"
           onClick={unlockAllAudio}

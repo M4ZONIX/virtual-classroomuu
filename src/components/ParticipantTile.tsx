@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Mic, MicOff, Sparkles, UserX } from 'lucide-react';
 import type { BackgroundEffect, Participant, VisualEffectsConfig } from '../shared/types.ts';
+import type { RelayedScreenFrame } from '../hooks/useClassroomSocket.ts';
 import { MicOffIcon, PinIcon, RaiseHandIcon } from './MeetIcons.tsx';
 import {
   VisualEffectsOverlay,
@@ -16,6 +17,7 @@ interface ParticipantTileProps {
   isViewerHost: boolean;
   isPinned: boolean;
   stream?: MediaStream | null;
+  remoteScreenFrame?: RelayedScreenFrame | null;
   bgEffect?: BackgroundEffect;
   visualEffects?: VisualEffectsConfig;
   compact?: boolean;
@@ -67,6 +69,7 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
   isViewerHost,
   isPinned,
   stream,
+  remoteScreenFrame = null,
   bgEffect = 'none',
   visualEffects,
   compact = false,
@@ -79,37 +82,63 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
   onHostRemove,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const videoOnlyStreamRef = useRef<MediaStream | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
   const [cameraResolution, setCameraResolution] = useState<{ width: number; height: number } | null>(
     null,
   );
-  const hasLiveVideoTrack = Boolean(
-    stream?.getVideoTracks().some((t) => t.readyState === 'live'),
+  const liveVideoTrack = stream?.getVideoTracks().find((t) => t.readyState === 'live') ?? null;
+  const hasLiveVideoTrack = Boolean(liveVideoTrack);
+  const showRelayedScreen = Boolean(
+    !isLocal &&
+      participant.isPresenting &&
+      remoteScreenFrame?.dataUrl &&
+      (!hasLiveVideoTrack || !videoReady),
   );
-  const showVideo = Boolean(hasLiveVideoTrack && (participant.camOn || participant.isPresenting));
+  const showVideo = Boolean(
+    hasLiveVideoTrack && (participant.camOn || participant.isPresenting),
+  );
 
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
-    if (showVideo && stream) {
-      if (el.srcObject !== stream) {
-        el.srcObject = stream;
+    if (showVideo && liveVideoTrack) {
+      const currentTrackId = videoOnlyStreamRef.current?.getVideoTracks()[0]?.id;
+      if (currentTrackId !== liveVideoTrack.id || el.srcObject !== videoOnlyStreamRef.current) {
+        const videoOnly = new MediaStream([liveVideoTrack]);
+        videoOnlyStreamRef.current = videoOnly;
+        el.srcObject = videoOnly;
+        setVideoReady(false);
       }
+      el.muted = true;
       void el.play().catch(() => {});
-      const track = stream.getVideoTracks()[0];
-      const settings = track?.getSettings?.();
+      const settings = liveVideoTrack.getSettings?.();
       if (settings?.width && settings?.height) {
         setCameraResolution({ width: settings.width, height: settings.height });
       }
-    } else {
-      el.srcObject = null;
-      setCameraResolution(null);
+      const handleUnmute = () => {
+        void el.play().catch(() => {});
+        if (el.videoWidth > 0 && el.videoHeight > 0) {
+          setCameraResolution({ width: el.videoWidth, height: el.videoHeight });
+          setVideoReady(true);
+        }
+      };
+      liveVideoTrack.addEventListener('unmute', handleUnmute);
+      return () => {
+        liveVideoTrack.removeEventListener('unmute', handleUnmute);
+      };
     }
-  }, [showVideo, stream]);
+    el.srcObject = null;
+    videoOnlyStreamRef.current = null;
+    setVideoReady(false);
+    setCameraResolution(null);
+  }, [showVideo, liveVideoTrack]);
 
   const syncVideoDimensions = () => {
     const el = videoRef.current;
     if (!el || !el.videoWidth || !el.videoHeight) return;
     setCameraResolution({ width: el.videoWidth, height: el.videoHeight });
+    setVideoReady(true);
   };
 
   const effectiveEffects: VisualEffectsConfig | null =
@@ -122,7 +151,7 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
         }
       : null;
 
-  const cssEffects = showVideo ? null : effectiveEffects;
+  const cssEffects = showVideo || showRelayedScreen ? null : effectiveEffects;
   const stageBgClass = cssEffects ? getBackgroundStageClass(cssEffects.background) : '';
   const filterCss = cssEffects
     ? getVideoFilterCss(cssEffects.filter, cssEffects.studioLight)
@@ -131,9 +160,11 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
   const orbColor = getMeetOrbColor(participant.avatarColor);
 
   const isSpeakingActive = participant.isSpeaking && participant.micOn;
+  const mediaWidth = showRelayedScreen ? remoteScreenFrame?.width : cameraResolution?.width;
+  const mediaHeight = showRelayedScreen ? remoteScreenFrame?.height : cameraResolution?.height;
   const videoAspectRatio =
-    showVideo && cameraResolution && cameraResolution.width > 0 && cameraResolution.height > 0
-      ? `${cameraResolution.width} / ${cameraResolution.height}`
+    (showVideo || showRelayedScreen) && mediaWidth && mediaHeight && mediaWidth > 0 && mediaHeight > 0
+      ? `${mediaWidth} / ${mediaHeight}`
       : undefined;
 
   return (
@@ -150,21 +181,34 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.94 }}
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-        className={`group relative overflow-hidden select-none rounded-2xl ${
-          videoAspectRatio ? 'max-w-full max-h-full' : 'w-full h-full'
-        } ${isPip ? 'shadow-[0_12px_32px_rgba(0,0,0,0.55)] ring-1 ring-white/15' : ''} ${
+        className={`group relative overflow-hidden select-none rounded-2xl w-full h-full ${
+          isPip ? 'shadow-[0_12px_32px_rgba(0,0,0,0.55)] ring-1 ring-white/15' : ''
+        } ${
           isSpeakingActive ? 'ring-2 ring-[#a8c7fa]' : ''
         } ${stageBgClass}`}
         style={{
-          background: stageBgClass ? undefined : showVideo ? '#131314' : tileGradient,
+          background: stageBgClass
+            ? undefined
+            : showVideo || showRelayedScreen
+              ? '#131314'
+              : tileGradient,
           filter: filterCss || undefined,
-          aspectRatio: videoAspectRatio,
-          width: videoAspectRatio ? 'auto' : undefined,
-          height: videoAspectRatio ? '100%' : undefined,
+          maxWidth: videoAspectRatio ? '100%' : undefined,
+          maxHeight: videoAspectRatio ? '100%' : undefined,
         }}
       >
         {/* Visual Effects Animated Layer when avatar is shown */}
         {cssEffects && <VisualEffectsOverlay effects={cssEffects} compact={compact || isPip} />}
+
+        {/* Relayed screen-share frame (shown seamlessly when WebRTC video frame hasn't arrived) */}
+        {showRelayedScreen && remoteScreenFrame && (
+          <img
+            src={remoteScreenFrame.dataUrl}
+            alt={`صفحه به‌اشتراک‌گذاشته‌شده ${participant.name}`}
+            data-testid={`relayed-screen-${participant.id}`}
+            className="absolute inset-0 w-full h-full object-contain bg-[#131314] z-10"
+          />
+        )}
 
         {/* Video or Exact Google Meet Concentric Avatar Stage (audio is handled exclusively by RemoteAudioHub) */}
         {showVideo ? (
@@ -174,12 +218,13 @@ export const ParticipantTile: React.FC<ParticipantTileProps> = ({
             playsInline
             muted
             onLoadedMetadata={syncVideoDimensions}
+            onLoadedData={syncVideoDimensions}
             onResize={syncVideoDimensions}
             className={`w-full h-full block object-contain bg-[#131314] ${
               isLocal && !participant.isPresenting ? 'scale-x-[-1]' : ''
-            }`}
+            } ${showRelayedScreen ? 'opacity-0' : 'opacity-100'}`}
           />
-        ) : (
+        ) : showRelayedScreen ? null : (
         <div className="relative z-10 w-full h-full flex items-center justify-center">
           {/* Concentric Meet halo ring (exact match to Screenshot 1) */}
           <div className="relative flex items-center justify-center">

@@ -147,6 +147,8 @@ async function startServer(): Promise<void> {
               'stun:stun.cloudflare.com:3478',
               'stun:stun.l.google.com:19302',
               'stun:stun1.l.google.com:19302',
+              'stun:stun2.l.google.com:19302',
+              'stun:stun3.l.google.com:19302',
             ],
       },
     ];
@@ -739,6 +741,72 @@ async function startServer(): Promise<void> {
             payload: msg.payload,
           });
         }
+        return;
+      }
+
+      if (type === 'media:audio') {
+        if (!canParticipantToggleMic(room, actor) || !actor.micOn) return;
+        const data = typeof msg.data === 'string' ? msg.data : '';
+        if (!data || data.length > 64_000) return;
+        const sampleRate =
+          typeof msg.sampleRate === 'number' && msg.sampleRate >= 8000 && msg.sampleRate <= 48000
+            ? Math.round(msg.sampleRate)
+            : 16000;
+        const targetIds = Array.isArray(msg.targetIds)
+          ? msg.targetIds.filter((id): id is string => typeof id === 'string')
+          : null;
+        const payload = {
+          type: 'media:audio',
+          fromId: actor.id,
+          data,
+          sampleRate,
+        };
+        if (targetIds && targetIds.length > 0) {
+          for (const targetId of targetIds) {
+            if (targetId === actor.id) continue;
+            const targetClient = findClientInRoom(room.roomId, targetId);
+            if (targetClient) sendJson(targetClient.socket, payload);
+          }
+        } else {
+          broadcastToRoom(room.roomId, payload, actor.id);
+        }
+        return;
+      }
+
+      if (type === 'media:screen') {
+        if (!room.settings.allowScreenShare && actor.role !== 'host') return;
+        const frame = typeof msg.frame === 'string' ? msg.frame : '';
+        if (!frame.startsWith('data:image/jpeg;base64,') || frame.length > 360_000) return;
+        const width = Math.max(1, Math.min(4096, Math.round(Number(msg.width) || 1280)));
+        const height = Math.max(1, Math.min(4096, Math.round(Number(msg.height) || 720)));
+        const targetIds = Array.isArray(msg.targetIds)
+          ? msg.targetIds.filter((id): id is string => typeof id === 'string')
+          : null;
+        const payload = {
+          type: 'media:screen',
+          fromId: actor.id,
+          frame,
+          width,
+          height,
+        };
+        if (targetIds && targetIds.length > 0) {
+          for (const targetId of targetIds) {
+            if (targetId === actor.id) continue;
+            const targetClient = findClientInRoom(room.roomId, targetId);
+            if (targetClient) sendJson(targetClient.socket, payload);
+          }
+        } else {
+          broadcastToRoom(room.roomId, payload, actor.id);
+        }
+        return;
+      }
+
+      if (type === 'media:screen-stop') {
+        broadcastToRoom(
+          room.roomId,
+          { type: 'media:screen-stop', fromId: actor.id },
+          actor.id,
+        );
       }
     });
 

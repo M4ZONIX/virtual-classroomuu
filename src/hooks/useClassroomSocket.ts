@@ -14,6 +14,20 @@ import type {
 } from '../shared/types.ts';
 import { meetSounds } from '../utils/meetSounds.ts';
 import { apiUrl, wsUrl } from '../utils/backend.ts';
+import {
+  createAudioRelayPlayer,
+  startAudioRelaySender,
+  startScreenRelaySender,
+  type AudioRelayPlayer,
+  type RelayHandle,
+} from '../utils/mediaRelay.ts';
+
+export interface RelayedScreenFrame {
+  dataUrl: string;
+  width: number;
+  height: number;
+  ts: number;
+}
 
 interface JoinPayload {
   roomId: string;
@@ -27,6 +41,10 @@ interface JoinPayload {
 
 interface UseClassroomSocketOptions {
   localStream: MediaStream | null;
+  micAudioStream?: MediaStream | null;
+  screenStream?: MediaStream | null;
+  micOn?: boolean;
+  isPresenting?: boolean;
   onForceMuted?: (byHostName: string) => void;
   onMicGranted?: (byHostName: string) => void;
   onRemovedFromRoom?: (reason: 'removed' | 'ended', byName?: string) => void;
@@ -41,6 +59,8 @@ const DEFAULT_RTC_CONFIG: RTCConfiguration = {
         'stun:stun.cloudflare.com:3478',
         'stun:stun.l.google.com:19302',
         'stun:stun1.l.google.com:19302',
+        'stun:stun2.l.google.com:19302',
+        'stun:stun3.l.google.com:19302',
       ],
     },
   ],
@@ -62,16 +82,30 @@ async function fetchRtcConfig(): Promise<RTCConfiguration> {
 }
 
 export function useClassroomSocket(options: UseClassroomSocketOptions) {
-  const { localStream, onForceMuted, onMicGranted, onRemovedFromRoom, onToast } = options;
+  const {
+    localStream,
+    micAudioStream = null,
+    screenStream = null,
+    micOn = false,
+    isPresenting = false,
+    onForceMuted,
+    onMicGranted,
+    onRemovedFromRoom,
+    onToast,
+  } = options;
 
   const [connected, setConnected] = useState(false);
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [reactions, setReactions] = useState<FloatingReaction[]>([]);
   const [laserCursors, setLaserCursors] = useState<Record<string, WhiteboardLaserCursor>>({});
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
+  const [remoteScreenFrames, setRemoteScreenFrames] = useState<Record<string, RelayedScreenFrame>>({});
+  const [peerStates, setPeerStates] = useState<Record<string, RTCPeerConnectionState>>({});
+  const [relayAudioBlocked, setRelayAudioBlocked] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const heartbeatTimerRef = useRef<number | null>(null);
   const rtcConfigRef = useRef<RTCConfiguration>(DEFAULT_RTC_CONFIG);
   const joinPayloadRef = useRef<JoinPayload | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
@@ -79,15 +113,53 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
   const pollingCursorRef = useRef(0);
   const pollingSendQueueRef = useRef(Promise.resolve());
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const peerJoinedAtRef = useRef<Map<string, number>>(new Map());
+  const peerStatesRef = useRef<Map<string, RTCPeerConnectionState>>(new Map());
+  const disconnectTimersRef = useRef<Map<string, number>>(new Map());
   const remoteStreamsRef = useRef<Map<string, MediaStream>>(new Map());
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const makingOfferRef = useRef<Map<string, boolean>>(new Map());
+  const lastVideoPresentingRef = useRef(false);
   const localStreamRef = useRef<MediaStream | null>(localStream);
+  const micAudioStreamRef = useRef<MediaStream | null>(micAudioStream);
+  const screenStreamRef = useRef<MediaStream | null>(screenStream);
+  const micOnRef = useRef(micOn);
+  const isPresentingRef = useRef(isPresenting);
+  const roomRef = useRef<RoomSnapshot | null>(null);
+  const audioRelaySenderRef = useRef<{ trackId: string; handle: RelayHandle } | null>(null);
+  const screenRelaySenderRef = useRef<{ trackId: string; handle: RelayHandle } | null>(null);
+  const audioRelayPlayerRef = useRef<AudioRelayPlayer | null>(null);
   const callbacksRef = useRef({ onForceMuted, onMicGranted, onRemovedFromRoom, onToast });
+
+  roomRef.current = room;
+  micAudioStreamRef.current = micAudioStream;
+  screenStreamRef.current = screenStream;
+  micOnRef.current = micOn;
+  isPresentingRef.current = isPresenting;
 
   useEffect(() => {
     callbacksRef.current = { onForceMuted, onMicGranted, onRemovedFromRoom, onToast };
   }, [onForceMuted, onMicGranted, onRemovedFromRoom, onToast]);
+
+  useEffect(() => {
+    audioRelayPlayerRef.current = createAudioRelayPlayer(() => {
+      setRelayAudioBlocked(true);
+    });
+    return () => {
+      audioRelaySenderRef.current?.handle.stop();
+      audioRelaySenderRef.current = null;
+      screenRelaySenderRef.current?.handle.stop();
+      screenRelaySenderRef.current = null;
+      audioRelayPlayerRef.current?.destroy();
+      audioRelayPlayerRef.current = null;
+    };
+  }, []);
+
+  const unlockRelayAudio = useCallback(() => {
+    void audioRelayPlayerRef.current?.unlock().then((ok) => {
+      if (ok) setRelayAudioBlocked(false);
+    });
+  }, []);
 
   const sendRaw = useCallback((payload: unknown) => {
     if (usePollingTransport) {
@@ -123,6 +195,11 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
   }, []);
 
   const cleanupPeerConnection = useCallback((peerId: string) => {
+    const discTimer = disconnectTimersRef.current.get(peerId);
+    if (discTimer) {
+      window.clearTimeout(discTimer);
+      disconnectTimersRef.current.delete(peerId);
+    }
     const pc = peerConnectionsRef.current.get(peerId);
     if (pc) {
       try {
@@ -134,7 +211,22 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
     }
     makingOfferRef.current.delete(peerId);
     pendingIceRef.current.delete(peerId);
+    peerJoinedAtRef.current.delete(peerId);
+    peerStatesRef.current.delete(peerId);
     remoteStreamsRef.current.delete(peerId);
+    audioRelayPlayerRef.current?.clearPeer(peerId);
+    setPeerStates((prev) => {
+      if (!(peerId in prev)) return prev;
+      const next = { ...prev };
+      delete next[peerId];
+      return next;
+    });
+    setRemoteScreenFrames((prev) => {
+      if (!(peerId in prev)) return prev;
+      const next = { ...prev };
+      delete next[peerId];
+      return next;
+    });
     setRemoteStreams((prev) => {
       if (!(peerId in prev)) return prev;
       const next = { ...prev };
@@ -267,71 +359,258 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
       };
 
       pc.oniceconnectionstatechange = () => {
-        if (pc.iceConnectionState === 'failed') {
+        const state = pc.iceConnectionState;
+        const oldTimer = disconnectTimersRef.current.get(peerId);
+        if (state === 'connected' || state === 'completed') {
+          if (oldTimer) {
+            window.clearTimeout(oldTimer);
+            disconnectTimersRef.current.delete(peerId);
+          }
+          peerStatesRef.current.set(peerId, 'connected');
+          setPeerStates((prev) => (prev[peerId] === 'connected' ? prev : { ...prev, [peerId]: 'connected' }));
+          setRemoteScreenFrames((prev) => {
+            if (!(peerId in prev)) return prev;
+            const next = { ...prev };
+            delete next[peerId];
+            return next;
+          });
+          return;
+        }
+        if (state === 'failed') {
+          if (oldTimer) {
+            window.clearTimeout(oldTimer);
+            disconnectTimersRef.current.delete(peerId);
+          }
+          peerStatesRef.current.set(peerId, 'failed');
+          setPeerStates((prev) => ({ ...prev, [peerId]: 'failed' }));
           const localId = joinPayloadRef.current?.participantId;
           if (localId && localId < peerId) {
             void sendNegotiationOffer(peerId, pc, true);
           }
+          return;
+        }
+        if (state === 'disconnected' && !oldTimer) {
+          const timer = window.setTimeout(() => {
+            disconnectTimersRef.current.delete(peerId);
+            if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+              const localId = joinPayloadRef.current?.participantId;
+              if (localId && localId < peerId) {
+                void sendNegotiationOffer(peerId, pc, true);
+              }
+            }
+          }, 3500);
+          disconnectTimersRef.current.set(peerId, timer);
         }
       };
 
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'closed') {
+        const cState = pc.connectionState;
+        peerStatesRef.current.set(peerId, cState);
+        setPeerStates((prev) => (prev[peerId] === cState ? prev : { ...prev, [peerId]: cState }));
+        if (cState === 'connected') {
+          setRemoteScreenFrames((prev) => {
+            if (!(peerId in prev)) return prev;
+            const next = { ...prev };
+            delete next[peerId];
+            return next;
+          });
+        }
+        if (cState === 'closed') {
           cleanupPeerConnection(peerId);
         }
       };
 
+      peerJoinedAtRef.current.set(peerId, Date.now());
+      peerStatesRef.current.set(peerId, pc.connectionState);
       return pc;
     },
     [cleanupPeerConnection, sendNegotiationOffer, sendRaw],
   );
 
   // Sync local audio/video tracks cleanly: use replaceTrack on pre-allocated transceivers so mic & cam
-  // NEVER block or disrupt each other!
+  // NEVER block or disrupt each other, and force renegotiation when switching screen share or upgrading direction!
   useEffect(() => {
     localStreamRef.current = localStream;
     const liveAudio = localStream?.getAudioTracks().find((t) => t.readyState === 'live') ?? null;
     const liveVideo = localStream?.getVideoTracks().find((t) => t.readyState === 'live') ?? null;
+    const presentingChanged = lastVideoPresentingRef.current !== isPresenting;
+    lastVideoPresentingRef.current = isPresenting;
+
+    if (liveVideo && 'contentHint' in liveVideo) {
+      try {
+        liveVideo.contentHint = isPresenting ? 'detail' : 'motion';
+      } catch {
+        // ignore unsupported hint
+      }
+    }
 
     for (const [peerId, pc] of peerConnectionsRef.current.entries()) {
-      let addedNewTransceiver = false;
+      let needsNegotiation = false;
 
       const audioSender = findSenderByKind(pc, 'audio');
       if (audioSender) {
         if (audioSender.track !== liveAudio) {
-          void audioSender.replaceTrack(liveAudio).catch(() => {});
+          void audioSender.replaceTrack(liveAudio).catch(() => {
+            if (liveAudio && pc.signalingState === 'stable') {
+              void sendNegotiationOffer(peerId, pc);
+            }
+          });
         }
         const tr = pc.getTransceivers?.().find((t) => t.sender === audioSender);
         if (liveAudio && tr && (tr.direction === 'recvonly' || tr.direction === 'inactive')) {
           tr.direction = 'sendrecv';
-          addedNewTransceiver = true;
+          needsNegotiation = true;
         }
       } else if (liveAudio && localStream) {
         pc.addTrack(liveAudio, localStream);
-        addedNewTransceiver = true;
+        needsNegotiation = true;
       }
 
       const videoSender = findSenderByKind(pc, 'video');
       if (videoSender) {
+        const hadNullTrack = videoSender.track === null;
         if (videoSender.track !== liveVideo) {
-          void videoSender.replaceTrack(liveVideo).catch(() => {});
+          void videoSender
+            .replaceTrack(liveVideo)
+            .then(() => {
+              if (isPresenting && liveVideo && typeof videoSender.getParameters === 'function') {
+                try {
+                  const params = videoSender.getParameters();
+                  if (params.encodings && params.encodings.length > 0) {
+                    params.encodings[0].maxBitrate = 1_800_000;
+                    void videoSender.setParameters(params).catch(() => {});
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+            })
+            .catch(() => {
+              if (liveVideo && pc.signalingState === 'stable') {
+                void sendNegotiationOffer(peerId, pc);
+              }
+            });
         }
         const tr = pc.getTransceivers?.().find((t) => t.sender === videoSender);
         if (liveVideo && tr && (tr.direction === 'recvonly' || tr.direction === 'inactive')) {
           tr.direction = 'sendrecv';
-          addedNewTransceiver = true;
+          needsNegotiation = true;
+        }
+        if (liveVideo && (presentingChanged || hadNullTrack)) {
+          needsNegotiation = true;
         }
       } else if (liveVideo && localStream) {
         pc.addTrack(liveVideo, localStream);
-        addedNewTransceiver = true;
+        needsNegotiation = true;
       }
 
-      // Only trigger SDP renegotiation if a sender didn't already exist or direction had to be upgraded
-      if (addedNewTransceiver && pc.signalingState === 'stable') {
+      if (needsNegotiation && pc.signalingState === 'stable') {
         void sendNegotiationOffer(peerId, pc);
       }
     }
-  }, [localStream, findSenderByKind, sendNegotiationOffer]);
+  }, [localStream, isPresenting, findSenderByKind, sendNegotiationOffer]);
+
+  // Stop screen relay promptly when presenting stops
+  useEffect(() => {
+    if (!isPresenting && screenRelaySenderRef.current) {
+      screenRelaySenderRef.current.handle.stop();
+      screenRelaySenderRef.current = null;
+      sendRaw({ type: 'media:screen-stop' });
+    }
+  }, [isPresenting, sendRaw]);
+
+  // Automatic WebSocket media relay fallback: ONLY sends audio/screen frames to peers whose WebRTC
+  // connection has NOT reached 'connected' after a brief 2.2s grace period.
+  useEffect(() => {
+    if (usePollingTransport) return;
+    const checkRelay = () => {
+      const currentRoom = roomRef.current;
+      const localId = joinPayloadRef.current?.participantId;
+      if (!currentRoom || !localId || wsRef.current?.readyState !== WebSocket.OPEN) {
+        if (audioRelaySenderRef.current) {
+          audioRelaySenderRef.current.handle.stop();
+          audioRelaySenderRef.current = null;
+        }
+        if (screenRelaySenderRef.current) {
+          screenRelaySenderRef.current.handle.stop();
+          screenRelaySenderRef.current = null;
+        }
+        return;
+      }
+
+      const now = Date.now();
+      const unlinkedPeers: string[] = [];
+      for (const p of currentRoom.participants) {
+        if (p.id === localId) continue;
+        const pState = peerStatesRef.current.get(p.id);
+        const joinedAt = peerJoinedAtRef.current.get(p.id);
+        if (!joinedAt) {
+          peerJoinedAtRef.current.set(p.id, now);
+        }
+        const elapsed = now - (joinedAt ?? now);
+        if (pState !== 'connected' && elapsed >= 2200) {
+          unlinkedPeers.push(p.id);
+        }
+      }
+
+      // Audio relay fallback
+      const liveMicTrack =
+        micOnRef.current
+          ? (micAudioStreamRef.current?.getAudioTracks().find((t) => t.readyState === 'live') ??
+              localStreamRef.current?.getAudioTracks().find((t) => t.readyState === 'live') ??
+              null)
+          : null;
+
+      if (unlinkedPeers.length > 0 && liveMicTrack) {
+        if (audioRelaySenderRef.current?.trackId !== liveMicTrack.id) {
+          audioRelaySenderRef.current?.handle.stop();
+          const handle = startAudioRelaySender(liveMicTrack, (data, sampleRate) => {
+            const roomNow = roomRef.current;
+            const myId = joinPayloadRef.current?.participantId;
+            if (!roomNow || !myId) return;
+            const targets = roomNow.participants
+              .filter((p) => p.id !== myId && peerStatesRef.current.get(p.id) !== 'connected')
+              .map((p) => p.id);
+            if (targets.length === 0) return;
+            sendRaw({ type: 'media:audio', targetIds: targets, data, sampleRate });
+          });
+          audioRelaySenderRef.current = handle ? { trackId: liveMicTrack.id, handle } : null;
+        }
+      } else if (audioRelaySenderRef.current) {
+        audioRelaySenderRef.current.handle.stop();
+        audioRelaySenderRef.current = null;
+      }
+
+      // Screen-share relay fallback
+      const activeScreenStream = isPresentingRef.current ? screenStreamRef.current : null;
+      const liveScreenTrack =
+        activeScreenStream?.getVideoTracks().find((t) => t.readyState === 'live') ?? null;
+
+      if (unlinkedPeers.length > 0 && activeScreenStream && liveScreenTrack) {
+        if (screenRelaySenderRef.current?.trackId !== liveScreenTrack.id) {
+          screenRelaySenderRef.current?.handle.stop();
+          const handle = startScreenRelaySender(activeScreenStream, ({ frame, width, height }) => {
+            const roomNow = roomRef.current;
+            const myId = joinPayloadRef.current?.participantId;
+            if (!roomNow || !myId) return;
+            const targets = roomNow.participants
+              .filter((p) => p.id !== myId && peerStatesRef.current.get(p.id) !== 'connected')
+              .map((p) => p.id);
+            if (targets.length === 0) return;
+            sendRaw({ type: 'media:screen', targetIds: targets, frame, width, height });
+          });
+          screenRelaySenderRef.current = handle ? { trackId: liveScreenTrack.id, handle } : null;
+        }
+      } else if (screenRelaySenderRef.current) {
+        screenRelaySenderRef.current.handle.stop();
+        screenRelaySenderRef.current = null;
+      }
+    };
+
+    checkRelay();
+    const timer = window.setInterval(checkRelay, 1200);
+    return () => window.clearInterval(timer);
+  }, [connected, room?.participants.length, micOn, isPresenting, localStream, micAudioStream, screenStream, sendRaw]);
 
   const initiateOffer = useCallback(
     async (peerId: string) => {
@@ -737,6 +1016,7 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
             }
           } else if (signalType === 'ice' && payload) {
             const candidate = payload as RTCIceCandidateInit;
+            if (!candidate.candidate) return;
             if (!pc.remoteDescription) {
               const queue = pendingIceRef.current.get(fromId) ?? [];
               queue.push(candidate);
@@ -748,6 +1028,43 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
         } catch {
           // ignore transient race conditions in WebRTC signaling
         }
+        return;
+      }
+
+      if (type === 'media:audio') {
+        const fromId = String(data.fromId || '');
+        const chunk = typeof data.data === 'string' ? data.data : '';
+        const sampleRate = typeof data.sampleRate === 'number' ? data.sampleRate : 16000;
+        if (!fromId || !chunk || fromId === localId) return;
+        // Skip relayed audio if direct WebRTC P2P is already connected for this peer
+        if (peerStatesRef.current.get(fromId) === 'connected') return;
+        audioRelayPlayerRef.current?.playChunk(fromId, chunk, sampleRate);
+        return;
+      }
+
+      if (type === 'media:screen') {
+        const fromId = String(data.fromId || '');
+        const frame = typeof data.frame === 'string' ? data.frame : '';
+        const width = typeof data.width === 'number' ? data.width : 1280;
+        const height = typeof data.height === 'number' ? data.height : 720;
+        if (!fromId || !frame || fromId === localId) return;
+        if (peerStatesRef.current.get(fromId) === 'connected') return;
+        setRemoteScreenFrames((prev) => ({
+          ...prev,
+          [fromId]: { dataUrl: frame, width, height, ts: Date.now() },
+        }));
+        return;
+      }
+
+      if (type === 'media:screen-stop') {
+        const fromId = String(data.fromId || '');
+        if (!fromId) return;
+        setRemoteScreenFrames((prev) => {
+          if (!(fromId in prev)) return prev;
+          const next = { ...prev };
+          delete next[fromId];
+          return next;
+        });
       }
     },
     [
@@ -846,6 +1163,18 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
 
         ws.onopen = () => {
           setConnected(true);
+          if (heartbeatTimerRef.current) window.clearInterval(heartbeatTimerRef.current);
+          heartbeatTimerRef.current = window.setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'ping' }));
+            }
+          }, 20000);
+          // Rebuild any stale/failed peer connections on reconnect
+          for (const [peerId, pc] of Array.from(peerConnectionsRef.current.entries())) {
+            if (pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.iceConnectionState === 'failed') {
+              cleanupPeerConnection(peerId);
+            }
+          }
           if (joinPayloadRef.current) {
             ws.send(JSON.stringify({ type: 'room:join', ...joinPayloadRef.current }));
           }
@@ -854,6 +1183,7 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
         ws.onmessage = (event) => {
           try {
             const parsed = JSON.parse(String(event.data)) as Record<string, unknown>;
+            if (parsed.type === 'pong') return;
             void handleServerEvent(parsed);
           } catch {
             // ignore malformed JSON
@@ -862,6 +1192,10 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
 
         ws.onclose = () => {
           setConnected(false);
+          if (heartbeatTimerRef.current) {
+            window.clearInterval(heartbeatTimerRef.current);
+            heartbeatTimerRef.current = null;
+          }
           if (joinPayloadRef.current) {
             reconnectTimerRef.current = window.setTimeout(() => {
               if (joinPayloadRef.current) {
@@ -878,7 +1212,7 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
         if (joinPayloadRef.current === payload) openSocket();
       });
     },
-    [handleServerEvent],
+    [cleanupPeerConnection, handleServerEvent],
   );
 
   const leaveRoom = useCallback(() => {
@@ -886,6 +1220,14 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
       window.clearTimeout(pollingTimerRef.current);
       pollingTimerRef.current = null;
     }
+    if (heartbeatTimerRef.current) {
+      window.clearInterval(heartbeatTimerRef.current);
+      heartbeatTimerRef.current = null;
+    }
+    audioRelaySenderRef.current?.handle.stop();
+    audioRelaySenderRef.current = null;
+    screenRelaySenderRef.current?.handle.stop();
+    screenRelaySenderRef.current = null;
     joinPayloadRef.current = null;
     if (reconnectTimerRef.current) {
       window.clearTimeout(reconnectTimerRef.current);
@@ -900,6 +1242,7 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
     cleanupAllPeers();
     setConnected(false);
     setRoom(null);
+    setRemoteScreenFrames({});
   }, [cleanupAllPeers, sendRaw]);
 
   useEffect(() => {
@@ -909,6 +1252,9 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
       }
       if (pollingTimerRef.current) {
         window.clearTimeout(pollingTimerRef.current);
+      }
+      if (heartbeatTimerRef.current) {
+        window.clearInterval(heartbeatTimerRef.current);
       }
       if (wsRef.current) {
         wsRef.current.onclose = null;
@@ -1106,6 +1452,10 @@ export function useClassroomSocket(options: UseClassroomSocketOptions) {
     reactions,
     laserCursors,
     remoteStreams,
+    remoteScreenFrames,
+    peerStates,
+    relayAudioBlocked,
+    unlockRelayAudio,
     errorMessage,
     connectAndJoin,
     leaveRoom,

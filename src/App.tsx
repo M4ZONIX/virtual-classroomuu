@@ -45,15 +45,12 @@ function ScreenLoading() {
 }
 
 function getInitialParticipantId(): string {
-  try {
-    const existing = window.sessionStorage.getItem('kls_participant_id');
-    if (existing) return existing;
-    const next = `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-    window.sessionStorage.setItem('kls_participant_id', next);
-    return next;
-  } catch {
-    return `u-${Math.random().toString(36).slice(2, 9)}`;
-  }
+  // Always assign a unique ID per tab/window so duplicating a tab never collides in the room
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `u-${Date.now().toString(36)}-${rand}`;
 }
 
 export default function App() {
@@ -327,6 +324,10 @@ export default function App() {
 
   const socket = useClassroomSocket({
     localStream: outboundStream,
+    micAudioStream: localStream,
+    screenStream,
+    micOn,
+    isPresenting: Boolean(screenStream),
     onForceMuted: (byHostName) => {
       setMicOn(false);
       localStreamRef.current?.getAudioTracks().forEach((t) => {
@@ -524,7 +525,22 @@ export default function App() {
     }
 
     try {
-      const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      let display: MediaStream;
+      try {
+        display = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: true,
+        });
+      } catch (err) {
+        const name = err instanceof DOMException ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'AbortError') {
+          throw err;
+        }
+        display = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: false,
+        });
+      }
       screenStreamRef.current = display;
       setScreenStream(display);
       meetSounds.play('present');
@@ -695,6 +711,9 @@ export default function App() {
           localStream={effectsStream}
           screenStream={screenStream}
           remoteStreams={socket.remoteStreams}
+          remoteScreenFrames={socket.remoteScreenFrames}
+          relayAudioBlocked={socket.relayAudioBlocked}
+          onUnlockRelayAudio={socket.unlockRelayAudio}
           reactions={socket.reactions}
           laserCursors={socket.laserCursors}
           visualEffects={visualEffects}

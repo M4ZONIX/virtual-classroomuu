@@ -33,6 +33,7 @@ import { ClassroomSidebars } from './ClassroomSidebars.tsx';
 import { WhiteboardStage } from './WhiteboardStage.tsx';
 import { LayoutModal } from './MeetModals.tsx';
 import { RemoteAudioHub } from './RemoteAudioHub.tsx';
+import type { RelayedScreenFrame } from '../hooks/useClassroomSocket.ts';
 import {
   ActivitiesIcon,
   CallEndIcon,
@@ -58,6 +59,9 @@ interface MeetRoomProps {
   localStream: MediaStream | null;
   screenStream: MediaStream | null;
   remoteStreams: Record<string, MediaStream>;
+  remoteScreenFrames?: Record<string, RelayedScreenFrame>;
+  relayAudioBlocked?: boolean;
+  onUnlockRelayAudio?: () => void;
   reactions: FloatingReaction[];
   laserCursors: Record<string, WhiteboardLaserCursor>;
   visualEffects: VisualEffectsConfig;
@@ -107,6 +111,9 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
   localStream,
   screenStream,
   remoteStreams,
+  remoteScreenFrames = {},
+  relayAudioBlocked = false,
+  onUnlockRelayAudio,
   reactions,
   laserCursors,
   visualEffects,
@@ -298,9 +305,6 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
     [room.participants],
   );
 
-  const usePresentationSpotlight =
-    Boolean(presentationParticipant) && !room.whiteboardActive && room.participants.length > 1;
-
   const toggleTab = (tab: SidebarTab) => {
     setSidebarTab((prev) => (prev === tab ? 'none' : tab));
     setMoreMenuOpen(false);
@@ -344,7 +348,11 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
       className="h-dvh w-screen bg-[#131314] text-[#e3e3e3] flex flex-col overflow-hidden select-none"
     >
       {/* Permanent audio hub for all remote peers (decoupled from camera/whiteboard/pagination) */}
-      <RemoteAudioHub remoteStreams={remoteStreams} />
+      <RemoteAudioHub
+        remoteStreams={remoteStreams}
+        relayAudioBlocked={relayAudioBlocked}
+        onUnlockRelayAudio={onUnlockRelayAudio}
+      />
 
       {/* Top Bar — Exact Google Meet Dark Layout (Screenshots 1–5) */}
       <header className="min-h-14 pt-[env(safe-area-inset-top)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 shrink-0 z-20">
@@ -512,6 +520,7 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
                       isViewerHost={isHost}
                       isPinned={pinnedId === p.id}
                       stream={getStreamForParticipant(p)}
+                      remoteScreenFrame={remoteScreenFrames[p.id] ?? null}
                       visualEffects={visualEffects}
                       compact
                       onTogglePin={handleTogglePin}
@@ -534,6 +543,7 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
                 isViewerHost={isHost}
                 isPinned={pinnedId === remotePeerForPip.id}
                 stream={getStreamForParticipant(remotePeerForPip)}
+                remoteScreenFrame={remoteScreenFrames[remotePeerForPip.id] ?? null}
                 visualEffects={visualEffects}
                 onTogglePin={handleTogglePin}
                 onHostMute={onMuteParticipant}
@@ -567,6 +577,7 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
                   isViewerHost={isHost}
                   isPinned={pinnedId === stage.stageParticipant.id}
                   stream={getStreamForParticipant(stage.stageParticipant)}
+                  remoteScreenFrame={remoteScreenFrames[stage.stageParticipant.id] ?? null}
                   visualEffects={visualEffects}
                   onTogglePin={handleTogglePin}
                   onOpenEffects={() => toggleTab('effects')}
@@ -587,6 +598,7 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
                         isViewerHost={isHost}
                         isPinned={pinnedId === p.id}
                         stream={getStreamForParticipant(p)}
+                        remoteScreenFrame={remoteScreenFrames[p.id] ?? null}
                         visualEffects={visualEffects}
                         compact
                         onTogglePin={handleTogglePin}
@@ -629,6 +641,7 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
                     isViewerHost={isHost}
                     isPinned={pinnedId === p.id}
                     stream={getStreamForParticipant(p)}
+                    remoteScreenFrame={remoteScreenFrames[p.id] ?? null}
                     visualEffects={visualEffects}
                     compact={stage.visibleParticipants.length > 9 || isMobile}
                     onTogglePin={handleTogglePin}
@@ -667,37 +680,6 @@ export const MeetRoom: React.FC<MeetRoomProps> = ({
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-            </div>
-          )}
-
-          {usePresentationSpotlight && presentationParticipant && (
-            <div
-              role="group"
-              aria-label="شرکت‌کنندگان کلاس"
-              className="hidden sm:flex items-center gap-2 mt-2 h-24 shrink-0 overflow-x-auto meet-scroll"
-            >
-              {room.participants
-                .filter((participant) => participant.id !== presentationParticipant.id)
-                .slice(0, 5)
-                .map((participant) => (
-                  <div key={participant.id} className="w-36 h-full shrink-0">
-                    <ParticipantTile
-                      participant={participant}
-                      isLocal={participant.id === localParticipantId}
-                      isViewerHost={isHost}
-                      isPinned={pinnedId === participant.id}
-                      stream={getStreamForParticipant(participant)}
-                      visualEffects={visualEffects}
-                      compact
-                      onTogglePin={handleTogglePin}
-                      onOpenEffects={() => toggleTab('effects')}
-                      onHostMute={onMuteParticipant}
-                      onHostGrantMic={onGrantMic}
-                      onHostRevokeMic={onRevokeMic}
-                      onHostRemove={onRemoveParticipant}
-                    />
-                  </div>
-                ))}
             </div>
           )}
 
